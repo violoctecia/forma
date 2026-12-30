@@ -56,6 +56,11 @@ export default async (p: Page) => {
   await p.locator("#dock:not(.zoomed)").waitFor();
   await calls();
 
+  // An open dialog shades the page, and the window still moves.
+  await p.locator(".settings-button").click();
+  assert.deepEqual(await press(empty, 26), ["press"]);
+  await p.locator("dialog[open]").waitFor({ state: "hidden" });
+
   // With the sidebar collapsed the chat in the corner leaves room for the buttons.
   await p.locator("#hide").click();
   assert.deepEqual(await calls(), [], "A button moved the window");

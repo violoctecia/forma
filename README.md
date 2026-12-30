@@ -20,6 +20,8 @@ Only Claude Code and Codex are supported for now.
 
 You need a Mac with Apple silicon, macOS 15 or newer, and Claude Code, Codex or both, signed in. Nothing else: the app carries its own server.
 
+Forma looks for a new version on GitHub once an hour and downloads it. **Update** then appears in the sidebar, and one click restarts the app. Otherwise the new version is there the next time you open Forma.
+
 Closing the window leaves the answers running. Quitting Forma stops them, and it asks first.
 
 ## Settings
@@ -63,3 +65,7 @@ This builds Forma and puts it into `~/Applications`. `npm start` runs it without
 ## Your data
 
 The app keeps its settings and service data in `~/Library/Application Support/Forma`. Started from source, Forma uses `../.forma-local` next to the project. The chats themselves stay in the Claude Code and Codex logs. Voice input downloads a model of about 36 MB the first time you use it. Speech is recognized on your computer.
+
+## License
+
+[MIT](LICENSE). The icons are Fluent UI System Icons by Microsoft, also MIT. Voice input downloads [TinyASR](https://github.com/dkaraush/tinyasr) by Telegram, which has its own license, GPL-3.0. The Claude Agent SDK inside the app belongs to Anthropic and follows [its terms](https://code.claude.com/docs/en/legal-and-compliance).

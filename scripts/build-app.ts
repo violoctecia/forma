@@ -8,6 +8,7 @@ import {
   cp,
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   rename,
   rm,
@@ -73,6 +74,21 @@ const buildWindow = (out: string) =>
     throw e.code === "ENOENT" ? Error("Install the tools first: xcode-select --install") : e;
   });
 
+// The page and the server carry this code inside, and its authors ask to be named.
+async function licenses() {
+  const { stdout } = await exec("npm", ["ls", "--omit=dev", "--all", "--parseable"], { cwd: root });
+  const texts = [await readFile(join(root, "assets", "fluent-license.txt"), "utf8")];
+  for (const folder of stdout.trim().split("\n").slice(1)) {
+    const { name, version, license } = JSON.parse(
+      await readFile(join(folder, "package.json"), "utf8"),
+    );
+    const files = (await readdir(folder)).filter((x) => /^(licen[sc]e|copying|notice)/i.test(x));
+    const parts = await Promise.all(files.map((x) => readFile(join(folder, x), "utf8")));
+    texts.push([`${name} ${version} (${license})`, ...parts].join("\n\n"));
+  }
+  return texts.join("\n\n" + "-".repeat(72) + "\n\n");
+}
+
 const plist = (values: Record<string, string | boolean | string[]>) =>
   `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -124,6 +140,8 @@ async function buildApp() {
   await copyFile(binary, server);
   await chmod(server, 0o755);
   await copyFile(license, join(resources, "node-license.txt"));
+  await copyFile(join(root, "LICENSE"), join(resources, "license.txt"));
+  await writeFile(join(resources, "third-party-licenses.txt"), await licenses());
   await copyFile(join(root, "assets", "forma.icns"), join(resources, "forma.icns"));
   await writeFile(join(resources, "server", "package.json"), '{"type":"module"}\n');
   await writeFile(

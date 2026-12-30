@@ -1,7 +1,9 @@
 // The window of Forma.app. It starts the built-in server, shows its page in the
 // system's own web view and stops the server on quit.
 //   FORMA_PORT, FORMA_DATA_DIR, FORMA_LOG  another address and files, for tests
+//   FORMA_RELEASES  another address of the latest release, for tests
 import AppKit
+import CryptoKit
 import WebKit
 
 let russian = Locale.preferredLanguages.first?.range(of: "^(ru|uk|be)\\b", options: .regularExpression) != nil
@@ -146,6 +148,146 @@ final class Server {
   }
 }
 
+// MARK: Updates
+
+// Looks for a new release on GitHub, downloads and checks it. The app replaces
+// itself only when it quits, so an update never cuts an answer.
+@MainActor
+final class Updates {
+  enum Found { case latest, ready(String), failed }
+  private struct Release: Decodable {
+    struct Asset: Decodable { let name: String, browser_download_url: URL, digest: String? }
+    let tag_name: String, assets: [Asset]
+  }
+  private struct Broken: Error {}
+  static let page = URL(string: "https://github.com/violoctecia/forma/releases/latest")!
+  private let address = environment["FORMA_RELEASES"].flatMap(URL.init)
+    ?? URL(string: "https://api.github.com/repos/violoctecia/forma/releases/latest")!
+  let current = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+  private let app = Bundle.main.bundleURL
+  private var folder: URL { app.deletingLastPathComponent() }
+  private var next: URL { folder.appending(path: ".Forma.app.update") }
+  private var checking: Task<Found, Never>?
+  private(set) var ready: String?
+  var onReady: (String) -> Void = { _ in }
+
+  func watch() {
+    Task {
+      try? await Task.sleep(for: .seconds(15))
+      while true {
+        _ = await check()
+        try? await Task.sleep(for: .seconds(3600))
+      }
+    }
+  }
+  func check() async -> Found {
+    if let checking { return await checking.value }
+    let task = Task { await look() }
+    checking = task
+    defer { checking = nil }
+    return await task.value
+  }
+
+  private func look() async -> Found {
+    do {
+      var request = URLRequest(url: address, cachePolicy: .reloadIgnoringLocalCacheData)
+      request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+      let (data, answer) = try await URLSession.shared.data(for: request)
+      guard (answer as? HTTPURLResponse)?.statusCode == 200 else { throw Broken() }
+      let release = try JSONDecoder().decode(Release.self, from: data)
+      let version = String(release.tag_name.trimmingPrefix("v"))
+      if version == ready { return .ready(version) }
+      guard version.compare(current, options: .numeric) == .orderedDescending else { return .latest }
+      guard let file = release.assets.first(where: { $0.name == "Forma.dmg" }) else { throw Broken() }
+      try await prepare(file, version)
+      ready = version
+      onReady(version)
+      return .ready(version)
+    } catch {
+      return .failed
+    }
+  }
+
+  // Puts the checked new app next to this one.
+  private func prepare(_ file: Release.Asset, _ version: String) async throws {
+    // Opened right from the disk image, or from a folder of another person.
+    guard FileManager.default.isWritableFile(atPath: folder.path) else { throw Broken() }
+    let work = FileManager.default.temporaryDirectory.appending(path: "forma-update-" + UUID().uuidString)
+    let image = work.appending(path: "Forma.dmg"), disk = work.appending(path: "disk")
+    try FileManager.default.createDirectory(at: disk, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: work) }
+    let (loaded, answer) = try await URLSession.shared.download(from: file.browser_download_url)
+    try FileManager.default.moveItem(at: loaded, to: image)
+    guard (answer as? HTTPURLResponse)?.statusCode == 200 else { throw Broken() }
+    let digest = try await Task.detached {
+      SHA256.hash(data: try Data(contentsOf: image, options: .mappedIfSafe))
+        .map { String(format: "%02x", $0) }.joined()
+    }.value
+    guard file.digest == "sha256:" + digest else { throw Broken() }
+
+    try await run(
+      "/usr/bin/hdiutil", "attach", image.path, "-mountpoint", disk.path, "-nobrowse", "-readonly",
+      "-noautoopen")
+    do {
+      try? FileManager.default.removeItem(at: next)
+      try await run("/usr/bin/ditto", disk.appending(path: "Forma.app").path, next.path)
+      try await run("/usr/bin/codesign", "--verify", "--deep", "--strict", next.path)
+      let info = NSDictionary(contentsOf: next.appending(path: "Contents/Info.plist"))
+      guard info?["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier,
+        info?["CFBundleShortVersionString"] as? String == version
+      else { throw Broken() }
+    } catch {
+      try? FileManager.default.removeItem(at: next)
+      try? await run("/usr/bin/hdiutil", "detach", disk.path, "-force")
+      throw error
+    }
+    try? await run("/usr/bin/hdiutil", "detach", disk.path, "-force")
+  }
+  private func run(_ tool: String, _ arguments: String...) async throws {
+    let process = Process()
+    process.executableURL = URL(filePath: tool)
+    process.arguments = arguments
+    process.standardOutput = FileHandle.nullDevice
+    process.standardError = FileHandle.nullDevice
+    let status = try await withCheckedThrowingContinuation {
+      (done: CheckedContinuation<Int32, Error>) in
+      process.terminationHandler = { done.resume(returning: $0.terminationStatus) }
+      do { try process.run() } catch { done.resume(throwing: error) }
+    }
+    guard status == 0 else { throw Broken() }
+  }
+
+  // The last step before the app quits. The old one comes back if the new one
+  // cannot take its place.
+  func install() throws {
+    let files = FileManager.default
+    // Someone may have put another version here while this one was running.
+    let info = NSDictionary(contentsOf: app.appending(path: "Contents/Info.plist"))
+    guard ready != nil, info?["CFBundleShortVersionString"] as? String == current else { return }
+    let old = folder.appending(path: ".Forma.app.old")
+    try? files.removeItem(at: old)
+    try files.moveItem(at: app, to: old)
+    do {
+      try files.moveItem(at: next, to: app)
+    } catch {
+      try files.moveItem(at: old, to: app)
+      throw error
+    }
+    ready = nil
+    try? files.removeItem(at: old)
+  }
+  // macOS opens only one Forma at a time, so the new one waits for this to end.
+  func reopen() {
+    let shell = Process()
+    shell.executableURL = URL(filePath: "/bin/sh")
+    shell.arguments = [
+      "-c", "while kill -0 $0 2>/dev/null; do sleep 0.1; done; exec /usr/bin/open \"$1\"",
+      String(ProcessInfo.processInfo.processIdentifier), app.path,
+    ]
+    try? shell.run()
+  }
+}
+
 // MARK: Window
 
 @MainActor
@@ -153,6 +295,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler
 {
   private let server = Server()
+  private let updates = Updates()
+  private var updating = false
   private var window: NSWindow!
   private var web: WKWebView!
   private var color: NSKeyValueObservation?
@@ -172,6 +316,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     }
     server.onFailure = { [self] failure in Task { await report(failure) } }
     server.start()
+    updates.onReady = { [self] _ in offerUpdate() }
+    updates.watch()
   }
 
   private func openWindow() {
@@ -180,6 +326,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     // Tab reaches buttons in the page, as it does in Chrome.
     configuration.preferences.tabFocusesLinks = true
     configuration.userContentController.add(self, name: "bar")
+    configuration.userContentController.add(self, name: "update")
     web = WKWebView(frame: .zero, configuration: configuration)
     web.navigationDelegate = self
     web.uiDelegate = self
@@ -249,6 +396,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
     switch message.body as? String {
     case "press": holding = passing
+    case "install": restart()
     case "zoom":
       switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
       case "Minimize": window.performMiniaturize(nil)
@@ -295,8 +443,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     passing = false
     holding = false
     // The system takes over the mouse, so the page would never see it released.
+    // Outside the window this is not a click, which would close an open dialog.
     if let released = NSEvent.mouseEvent(
-      with: .leftMouseUp, location: a, modifierFlags: [], timestamp: event.timestamp,
+      with: .leftMouseUp, location: NSPoint(x: -9, y: -9), modifierFlags: [], timestamp: event.timestamp,
       windowNumber: window.windowNumber, context: nil, eventNumber: from.eventNumber,
       clickCount: 1, pressure: 0)
     {
@@ -353,6 +502,48 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     }
   }
 
+  // MARK: Update
+
+  private func offerUpdate() {
+    guard let version = updates.ready else { return }
+    web.evaluateJavaScript(
+      "window.formaUpdate = '\(version.filter { $0.isNumber || $0 == "." })'; dispatchEvent(new Event('forma-update'))")
+  }
+  func webView(_: WKWebView, didFinish _: WKNavigation!) { offerUpdate() }
+  private func restart() {
+    guard updates.ready != nil else { return }
+    updating = true
+    outsideTasks { NSApp.terminate(nil) }
+  }
+  @objc private func checkForUpdates() {
+    Task {
+      let found = await updates.check()
+      let alert = NSAlert()
+      switch found {
+      case .latest:
+        alert.messageText = t("You have the latest Forma", "У тебя последняя версия Forma")
+        alert.informativeText = t("Version \(updates.current)", "Версия \(updates.current)")
+        _ = await ask(alert)
+      case .ready(let version):
+        alert.messageText = t("Forma \(version) is ready", "Forma \(version) готова")
+        alert.informativeText = t(
+          "Forma restarts to update. Chats and drafts stay.",
+          "Для обновления Forma перезапустится. Чаты и черновики останутся.")
+        alert.addButton(withTitle: t("Restart and Update", "Перезапустить и обновить"))
+        alert.addButton(withTitle: t("Later", "Позже"))
+        if await ask(alert) { restart() }
+      case .failed:
+        alert.messageText = t("Could not update Forma", "Не удалось обновить Forma")
+        alert.informativeText = t(
+          "Check your internet connection, or download the new version yourself.",
+          "Проверь интернет или скачай новую версию вручную.")
+        alert.addButton(withTitle: t("Open the Download Page", "Открыть страницу загрузки"))
+        alert.addButton(withTitle: t("Cancel", "Отмена"))
+        if await ask(alert) { NSWorkspace.shared.open(Updates.page) }
+      }
+    }
+  }
+
   // MARK: Life of the app
 
   // Closing the window leaves the answers running, as in other Mac apps.
@@ -374,12 +565,19 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
         alert.addButton(withTitle: t("Cancel", "Отмена"))
         alert.addButton(withTitle: t("Stop and Quit", "Остановить и завершить"))
         if await ask(alert) {
+          updating = false
           return NSApp.reply(toApplicationShouldTerminate: false)
         }
       }
       // The page saves the last typed words when it goes away.
       _ = try? await web.evaluateJavaScript("dispatchEvent(new Event('pagehide')), 0")
       await server.stop()
+      do {
+        try updates.install()
+      } catch {
+        if updating { _ = await ask(NSAlert(error: error)) }
+      }
+      if updating { updates.reopen() }
       NSApp.reply(toApplicationShouldTerminate: true)
     }
     return .terminateLater
@@ -484,6 +682,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     }
     _ = add("Forma", [
       item(t("About Forma", "О программе Forma"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+      item(t("Check for Updates…", "Проверить обновления…"), #selector(checkForUpdates), mine: true),
       .separator(),
       item(t("Settings…", "Настройки…"), #selector(settings), ",", mine: true),
       .separator(),
