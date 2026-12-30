@@ -16,7 +16,7 @@ Only Claude Code and Codex are supported for now.
 ## Install
 
 1. Download `Forma.dmg` from the [latest release](https://github.com/violoctecia/forma/releases/latest) and drag Forma to Applications.
-2. Open it. The app is not signed with a paid Apple account, so macOS stops it the first time: go to System Settings → Privacy & Security and click **Open Anyway**.
+2. Open it. The app is not signed with a paid Apple account, so macOS stops it the first time. Click **Done**, not Move to Trash, then go to System Settings → Privacy & Security and click **Open Anyway** at the bottom.
 
 You need a Mac with Apple silicon, macOS 15 or newer, and Claude Code, Codex or both, signed in. Nothing else: the app carries its own server.
 
