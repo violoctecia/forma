@@ -72,6 +72,7 @@ export default async (p: Page) => {
   await L("#qbrand").click();
   await active("brand");
   await L("footer button").last().click();
+  await p.keyboard.press("Escape");
   // The floating pane header covers the top of the feed.
   await L("#chat-visits .feed").click({ position: { x: 10, y: 80 } });
   await active("visits");

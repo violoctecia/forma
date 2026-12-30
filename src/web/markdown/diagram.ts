@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { ChartNetwork, Expand, FileCode2 } from "../ui/icons.ts";
 import { btn, dlg, el, ic, modal } from "../ui/ui.ts";
 
@@ -34,14 +35,14 @@ export async function diagram(block: HTMLElement, raw: string, wrap: HTMLElement
     if (!block.isConnected) return;
     const image = new window.Image();
     image.src = src;
-    image.alt = "Диаграмма Mermaid";
+    image.alt = t("Mermaid diagram");
     await image.decode();
     if (!block.isConnected) return;
     const preview = btn(
       null,
-      "Увеличить диаграмму",
+      t("Enlarge diagram"),
       () => {
-        modal("Диаграмма", "md-large");
+        modal(t("Diagram"), "md-large");
         dlg.append(image.cloneNode());
       },
       "md-diagram",
@@ -49,23 +50,21 @@ export async function diagram(block: HTMLElement, raw: string, wrap: HTMLElement
     preview.append(image);
     preview.dataset.mdSkip = "";
     block.append(preview);
-    const expand = btn(Expand, "Увеличить диаграмму", () => preview.click());
-    const toggle = btn(null, "Показать код диаграммы", () => view(!pre.hidden), "md-switch");
+    const expand = btn(Expand, t("Enlarge diagram"), () => preview.click());
+    const toggle = btn(null, t("Show diagram code"), () => view(!pre.hidden), "md-switch");
     function view(show: boolean) {
       pre.hidden = show;
       wrap.hidden = show;
       expand.hidden = !show;
       preview.hidden = !show;
-      toggle.ariaLabel = toggle.dataset.tip = show
-        ? "Показать код диаграммы"
-        : "Показать диаграмму";
+      toggle.ariaLabel = toggle.dataset.tip = show ? t("Show diagram code") : t("Show diagram");
       toggle.innerHTML = ic(show ? FileCode2 : ChartNetwork);
     }
     wrap.before(toggle, expand);
     view(!pre.contains(document.getSelection()?.anchorNode as Node | null));
   } catch {
     if (!block.isConnected) return;
-    const hint = el("md-bad-diagram", "Нет предпросмотра", "span");
+    const hint = el("md-bad-diagram", t("No preview"), "span");
     head.firstElementChild!.after(hint);
   }
 }

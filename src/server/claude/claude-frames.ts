@@ -8,6 +8,7 @@ import { taskEvent, publicUpdate, patchSteps } from "./claude-events.ts";
 import type { LiveWork, Step, Wire } from "../../shared/types.ts";
 import type { Emit } from "../access-server.ts";
 import type { NativeTarget } from "../sessions/session-index.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 // The answer being written. The run reads it to decide when the turn is over.
 interface ClaudeTurn {
@@ -72,7 +73,7 @@ export function claudeFrames(event: Emit, native?: NativeTarget | null) {
   function compacted(row: Wire) {
     startCompaction(turn.work, undefined, row.compact_metadata?.pre_tokens);
     endCompaction(turn.work, undefined, "completed", row.compact_metadata?.post_tokens);
-    event({ liveSteps: turn.work.steps, activity: "Контекст сжат" });
+    event({ liveSteps: turn.work.steps, activity: msg("Context compacted") });
   }
   function progress(row: Wire) {
     const status = taskEvent(row) || publicUpdate(row);
@@ -127,7 +128,7 @@ export function claudeFrames(event: Emit, native?: NativeTarget | null) {
     report();
     if (turn.work.steps.length) event({ liveSteps: turn.work.steps });
     if (tool || row.message?.stop_reason === "tool_use") {
-      event({ text: "", activity: claudeActivity(tool) || "Выполняю действие" });
+      event({ text: "", activity: claudeActivity(tool) || msg("Running an action") });
     } else if (visible) {
       turn.answer = visible;
       turn.item = row.uuid || row.message.id;

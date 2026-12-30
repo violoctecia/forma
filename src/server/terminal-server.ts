@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import type { ServerResponse } from "node:http";
 import { stripVTControlCharacters } from "node:util";
 import type { Wire } from "../shared/types.ts";
+import { msg } from "../shared/i18n/text.ts";
 
 // Only called behind the same-origin, loopback-only Forma bridge.
 export async function terminalCommand(
@@ -46,20 +47,20 @@ export async function terminalCommand(
       signal("SIGTERM");
       killTimer = setTimeout(() => signal("SIGKILL"), 1500);
     }
-    const cancel = () => stop("Остановлено");
+    const cancel = () => stop(msg("Stopped"));
     res.once("close", cancel);
-    const timeout = setTimeout(() => stop("Превышено время выполнения (10 мин)"), 600000);
+    const timeout = setTimeout(() => stop(msg("Timed out after 10 min")), 600000);
     for (const stream of [child.stdout, child.stderr]) {
       stream.setEncoding("utf8");
       stream.on("data", (chunk: string) => {
         if (stopped || res.destroyed) return;
         remaining -= Buffer.byteLength(chunk);
-        if (remaining < 0) return stop("Вывод превысил 512 КБ");
+        if (remaining < 0) return stop(msg("Output exceeded 512 KB"));
         send({ output: stripVTControlCharacters(chunk) });
       });
     }
     child.on("error", () => {
-      stopped = "Не удалось запустить оболочку";
+      stopped = msg("Could not start the shell");
     });
     child.once("close", (code, signal) => {
       clearTimeout(timeout);

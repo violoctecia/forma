@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 
 export default async (p: Page) => {
   const claude = await exercise(p, "Claude");
-  const second = await p.context().browser()!.newPage();
+  const second = await p.context().browser()!.newPage({ locale: "ru-RU" });
   try {
     const codex = await exercise(second, "Codex", p.url());
     assert.equal(codex, claude);

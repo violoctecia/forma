@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { stripVTControlCharacters } from "node:util";
 import type { Step, StepDetail, Wire } from "../../shared/types.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 interface Row {
   text: string;
@@ -54,13 +55,14 @@ export function workDetails() {
       if (item.type === "commandExecution") {
         const key = put(item.id, item.aggregatedOutput) || handles.get(item.id);
         if (store.has(key!)) store.get(key!)!.active = false;
-        if (key) links.push({ key, label: "Вывод команды" });
+        if (key) links.push({ key, label: msg("Command output") });
       } else if (item.type === "fileChange") {
         for (const [i, file] of (item.changes?.length ? item.changes : changes || [])
           .slice(0, 32)
           .entries()) {
           const key = put(item.id + "." + i, file.diff);
-          if (key) links.push({ key, label: String(file.path || "Изменения").slice(-180) });
+          if (key)
+            links.push({ key, label: file.path ? String(file.path).slice(-180) : msg("Changes") });
         }
       }
       if (links.length) step.details = [...(step.details || []), ...links].slice(-32);

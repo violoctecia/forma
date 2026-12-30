@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { accessLabels } from "../../shared/access-modes.ts";
 import { projectAccess, accessMode, setAccess } from "./access.ts";
 import {
@@ -26,7 +27,7 @@ import type { AccessMode, Agent, ModelInfo, Settings } from "../../shared/types.
 import type { Chat } from "../types.ts";
 import "./model-picker.css";
 
-const title = "Настройки модели";
+const title = t("Model settings");
 const group = (cls: string, label: string) => {
   const node = el(cls);
   node.setAttribute("role", "radiogroup");
@@ -172,10 +173,12 @@ export function modelPicker(
     if (button.disabled !== working(c)) button.disabled = working(c);
     if (shown !== key) {
       shown = key;
-      const access = live && (c.writer ? "Права Codex" : accessLabels[mode as AccessMode]);
-      const options = [!!selectable && fast && "Быстрый режим", access].filter(Boolean).join(" · ");
+      const access =
+        live && (c.writer ? t("Codex permissions") : t(accessLabels[mode as AccessMode]));
+      const options = [!!selectable && fast && t("Fast mode"), access].filter(Boolean).join(" · ");
       button.ariaLabel = [title, summary, options].filter(Boolean).join(" · ");
-      const model = (claude && !selectable ? "Последний ответ · " : "") + summary;
+      const model =
+        claude && !selectable ? t("Last answer · {model}", { model: summary }) : summary;
       button.dataset.tip = [model, options].filter(Boolean).join("\n");
       button.toggleAttribute("data-tip-lines", !!options);
       button.replaceChildren(modelLabel(c.model, name, detail, !!selectable && fast));
@@ -194,7 +197,7 @@ export function modelPicker(
       menu(
         button,
         [
-          "Агент в этом чате",
+          t("Agent in this chat"),
           ...(["Claude", "Codex"] as const).map((m) => ({
             icon: null,
             text: m,
@@ -211,25 +214,25 @@ export function modelPicker(
     const popup = el("popup model-picker");
     popup.setAttribute("role", "dialog");
     popup.ariaLabel = title;
-    const rail = group("picker-agents", "Агент");
+    const rail = group("picker-agents", t("Agent"));
     const modelCol = el("picker-column");
     const search = el("picker-head picker-search", ic(Search, 16), "label");
     const field = el("", "", "input");
-    field.placeholder = "Поиск моделей";
-    field.ariaLabel = "Поиск моделей";
+    field.placeholder = t("Search models");
+    field.ariaLabel = t("Search models");
     field.autocomplete = "off";
     search.append(field);
-    const list = group("picker-rows", "Модель");
+    const list = group("picker-rows", t("Model"));
     modelCol.append(search, list);
     const right = el("picker-column picker-reasoning");
-    const levels = group("picker-rows", "Уровень размышления");
-    right.append(el("picker-head", "Размышление"), levels);
+    const levels = group("picker-rows", t("Reasoning effort"));
+    right.append(el("picker-head", t("Reasoning")), levels);
     const footer = el("picker-footer");
-    const speeds = group("picker-speeds", "Скорость ответа");
+    const speeds = group("picker-speeds", t("Response speed"));
     const access = el("picker-access", "", "span");
     const restore = btn(
       RotateCcw,
-      "Сбросить настройки модели",
+      t("Reset model settings"),
       () => {
         field.value = "";
         reset();
@@ -239,14 +242,14 @@ export function modelPicker(
     );
     const done = btn(
       null,
-      "Готово",
+      t("Done"),
       () => {
         closeMenu();
         q.focus({ preventScroll: true });
       },
       "picker-done",
     );
-    done.textContent = "Готово";
+    done.textContent = t("Done");
     footer.append(speeds, restore, done);
     popup.append(rail, modelCol, right, access, footer);
     function filter() {
@@ -272,7 +275,7 @@ export function modelPicker(
           : [
               el(
                 "picker-empty",
-                models().length ? "Моделей не найдено" : "Список моделей пока недоступен",
+                models().length ? t("No models found") : t("The model list is not available yet"),
               ),
             ]),
       );
@@ -318,8 +321,11 @@ export function modelPicker(
             logo(agent),
           );
           b.disabled = agent !== c.model && (fixed() || (agent === "Claude" && !connection.claude));
-          b.dataset.tip =
-            name + (b.disabled ? (fixed() ? " · Только в новом чате" : " · Нет входа") : "");
+          b.dataset.tip = !b.disabled
+            ? name
+            : fixed()
+              ? t("{agent} · Only in a new chat", { agent: name })
+              : t("{agent} · Not signed in", { agent: name });
           return b;
         }),
       );
@@ -330,12 +336,12 @@ export function modelPicker(
       speeds.hidden = !selectable || !m?.fast;
       function modeField(project: boolean) {
         const field = el("access-field", "", "label");
-        const caption = el("", project ? "Проект" : "Этот чат", "span");
+        const caption = el("", project ? t("Project") : t("This chat"), "span");
         const select = document.createElement("select");
-        select.ariaLabel = project ? "Доступ проекта" : "Режим доступа";
-        if (!project) select.add(new Option("Как в проекте", ""));
+        select.ariaLabel = project ? t("Project access") : t("Access mode");
+        if (!project) select.add(new Option(t("Same as project"), ""));
         for (const [value, label] of Object.entries(accessLabels))
-          select.add(new Option(label, value));
+          select.add(new Option(t(label), value));
         select.value = project ? projectAccess(c) : c.access || "";
         select.onchange = () => {
           setAccess(c, select.value, project);
@@ -344,13 +350,13 @@ export function modelPicker(
         field.append(caption, select);
         return field;
       }
-      if (c.writer) access.replaceChildren("Права задаёт открытый чат Codex");
+      if (c.writer) access.replaceChildren(t("The open Codex chat sets the permissions"));
       else access.replaceChildren(modeField(true), modeField(false));
       if (selectable) {
         filter();
         levels.replaceChildren(
           ...(!codex && !m?.efforts.length
-            ? [el("picker-empty", "Для этой модели уровень не выбирается")]
+            ? [el("picker-empty", t("This model has no effort levels"))]
             : []),
           ...(m?.efforts || []).map((x, i) => {
             const icon =
@@ -372,7 +378,7 @@ export function modelPicker(
           }),
         );
         const normal = option(
-          "Обычная",
+          t("Standard"),
           !fast,
           () => {
             if (fast)
@@ -386,14 +392,14 @@ export function modelPicker(
           ic(Gauge, 14),
         );
         const priority = option(
-          "Быстрая",
+          t("Fast"),
           fast,
           () => {
             if (!fast) set({ serviceTier: "priority" });
           },
           ic(Zap, 14),
         );
-        priority.dataset.tip = "Быстрый режим может расходовать больше лимита";
+        priority.dataset.tip = t("Fast mode can use more of your limit");
         speeds.replaceChildren(normal, priority);
       } else {
         const last = c.models?.findLast((x) => x?.model);
@@ -402,12 +408,12 @@ export function modelPicker(
           el(
             "picker-empty",
             loading
-              ? "Загружаю модели…"
+              ? t("Loading models…")
               : failed
-                ? "Список недоступен. Открой настройки ещё раз."
+                ? t("The list is unavailable. Open the settings again.")
                 : last
-                  ? "Последний ответ · " + esc(displayModel(last.model))
-                  : "Настройки из Claude Code",
+                  ? t("Last answer · {model}", { model: esc(displayModel(last.model)) })
+                  : t("Settings from Claude Code"),
           ),
         );
       }

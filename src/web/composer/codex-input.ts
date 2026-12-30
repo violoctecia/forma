@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { btn, el, note } from "../ui/ui.ts";
 import { query } from "../sessions/query.ts";
 import type { Approval } from "../../shared/types.ts";
@@ -10,7 +11,7 @@ export function renderQuestions(panel: HTMLElement, item: Approval) {
   const selected = questions.map(() => new Set<string>());
   const answers = questions.map(() => "");
   let pos = 0;
-  panel.ariaLabel = "Вопрос";
+  panel.ariaLabel = t("Question");
   async function finish(values: string[] | null) {
     for (const b of panel.querySelectorAll<HTMLButtonElement | HTMLInputElement>("button,input"))
       b.disabled = true;
@@ -18,7 +19,7 @@ export function renderQuestions(panel: HTMLElement, item: Approval) {
       await query({ action: "codex-answer", id: item.id, answers: values });
     } catch {
       if (panel.dataset.request !== item.id) return;
-      note("Вопрос недоступен или соединение прервалось", false);
+      note(t("The question is unavailable or the connection was lost"), false);
       for (const b of panel.querySelectorAll<HTMLButtonElement | HTMLInputElement>("button,input"))
         b.disabled = false;
     }
@@ -29,9 +30,10 @@ export function renderQuestions(panel: HTMLElement, item: Approval) {
       last = pos === questions.length - 1;
     const title = el("codex-question-title");
     const header = el("", "", "strong");
-    header.textContent = q.header || "Вопрос";
+    header.textContent = q.header || t("Question");
     title.append(header);
-    if (questions.length > 1) title.append(el("", pos + 1 + " из " + questions.length, "small"));
+    if (questions.length > 1)
+      title.append(el("", t("{n} of {total}", { n: pos + 1, total: questions.length }), "small"));
     const prompt = el("codex-question-prompt");
     prompt.textContent = q.question;
     const items = el("codex-question-items");
@@ -41,8 +43,12 @@ export function renderQuestions(panel: HTMLElement, item: Approval) {
     input.autocomplete = "off";
     input.spellcheck = false;
     input.maxLength = 16000;
-    input.placeholder = q.secret ? "Введите ответ" : q.options?.length ? "Свой ответ…" : "Ответ…";
-    input.ariaLabel = "Ответ на вопрос";
+    input.placeholder = q.secret
+      ? t("Enter your answer")
+      : q.options?.length
+        ? t("Your own answer…")
+        : t("Answer…");
+    input.ariaLabel = t("Answer to the question");
     const actions = el("permission-actions");
     function step() {
       if (!answers[pos].trim()) return;
@@ -50,7 +56,7 @@ export function renderQuestions(panel: HTMLElement, item: Approval) {
       pos++;
       render();
     }
-    const submit = btn(null, last ? "Ответить" : "Далее", step);
+    const submit = btn(null, last ? t("Submit") : t("Next"), step);
     submit.textContent = submit.ariaLabel;
     function update() {
       submit.disabled = !answers[pos].trim();
@@ -106,15 +112,15 @@ export function renderQuestions(panel: HTMLElement, item: Approval) {
         step();
       }
     };
-    const skip = btn(null, "Пропустить", () => finish(null));
-    skip.textContent = "Пропустить";
+    const skip = btn(null, t("Skip"), () => finish(null));
+    skip.textContent = t("Skip");
     actions.append(skip);
     if (pos) {
-      const back = btn(null, "Назад", () => {
+      const back = btn(null, t("Back"), () => {
         pos--;
         render();
       });
-      back.textContent = "Назад";
+      back.textContent = t("Back");
       actions.append(back);
     }
     actions.append(submit);

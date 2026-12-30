@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Wire } from "../../shared/types.ts";
 import type { Ask, Emit } from "../access-server.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 // Codex numbers its requests. Claude's questions get a symbol.
 export type RequestId = string | number | symbol;
@@ -112,7 +113,7 @@ export async function codexElicitation(p: Wire, ask: Ask): Promise<Elicitation> 
     content[key] = once;
   }
   if (schema.required?.some((key: string) => !Object.hasOwn(content, key))) return cancel;
-  const allow = await ask("Запрос MCP · " + p.serverName, p.message);
+  const allow = await ask(msg("MCP request · {name}", { name: p.serverName }), p.message);
   return {
     action: allow ? "accept" : "decline",
     content: allow ? content : null,

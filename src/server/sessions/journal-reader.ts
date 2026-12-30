@@ -11,6 +11,7 @@ import { open } from "node:fs/promises";
 import type { Agent, Message, Wire } from "../../shared/types.ts";
 import type { Entry, Loaded, ScanState, Source } from "./journal.ts";
 import type { SessionCache } from "./session-cache.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 export type LegacyCodex = (uid: string, boundary?: string) => Promise<Message[]>;
 
@@ -30,7 +31,7 @@ export function journalReader(
     const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
     try {
       const info = await handle.stat();
-      if (!info.isFile()) throw Error("Недоступная сессия");
+      if (!info.isFile()) throw Error(msg("Unavailable session"));
       const stamp = [indexVersion(agent), info.ino, info.size, info.mtimeMs].join(":");
       const old = cache.meta(id);
       if (old?.stamp === stamp && !needText) return;
@@ -95,7 +96,7 @@ export function journalReader(
               )
             ) {
               startCompaction(state.work, undefined, state.usage?.used);
-              if (state.work) state.activity = "Сжимаю контекст";
+              if (state.work) state.activity = msg("Compacting context");
               continue;
             }
             // Some CLI versions journal the public user item immediately

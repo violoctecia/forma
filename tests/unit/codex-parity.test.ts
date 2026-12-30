@@ -41,6 +41,7 @@ import type { NativeSession } from "../../src/server/sessions/session-index.ts";
 import type { ReadMessage } from "../../src/server/sessions/reply-reader.ts";
 import type { AnswerStream } from "../../src/server/sessions/turn-stream.ts";
 import type { Message, Step, Wire, Work } from "../../src/shared/types.ts";
+import { russian, says } from "./russian.ts";
 
 async function tmp(t: TestContext) {
   const path = await mkdtemp(join(tmpdir(), "forma-codex-"));
@@ -309,7 +310,7 @@ test("Codex pagination terminates if the server repeats its cursor", async () =>
       assert.ok(++n <= 2);
       return { data: [], nextCursor: "same" };
     };
-    await assert.rejects(read(repeat, randomUUID()), /повторил страницу/);
+    await assert.rejects(read(repeat, randomUUID()), says(/повторил страницу/));
   }
 });
 
@@ -354,7 +355,7 @@ test("Sparse limits retain other windows and report the latest exhausted reset, 
   );
   const err = { codexErrorInfo: "usageLimitExceeded" };
   const msg = codexFailure(err, both, now * 1000);
-  assert.match(msg!, /Сброс/);
+  assert.match(russian(msg!), /Сброс/);
   assert.equal(msg, codexFailure(err, both.slice(1), now * 1000));
   assert.notEqual(msg, codexFailure(err, a, now * 1000));
   assert.match(codexFailure(err, both, (now + 86401) * 1000)!, /Usage/);
@@ -644,8 +645,8 @@ test("Use the resumed model, not the catalog default, for image capabilities", a
   }));
   const rpc = async () => ({ data: models });
   assert.deepEqual(await preferences(rpc, undefined, ["img"], "vision"), {});
-  await assert.rejects(preferences(rpc, undefined, ["img"], "default"), /изображения/);
-  await assert.rejects(preferences(rpc, undefined, ["img"]), /изображения/);
+  await assert.rejects(preferences(rpc, undefined, ["img"], "default"), says(/изображения/));
+  await assert.rejects(preferences(rpc, undefined, ["img"]), says(/изображения/));
 });
 
 test("An accepted steer stays queued until Codex records that exact client id, even on Stop or a racing receipt", async () => {
@@ -698,7 +699,7 @@ test("An accepted steer stays queued until Codex records that exact client id, e
       recordSteer(owner, "another-id");
       assert.equal(deletes, 0);
       assert.ok(queueView(items, true, owner.receipts).items[0].steering);
-      await assert.rejects(send(), /уже запрошена/);
+      await assert.rejects(send(), says(/уже запрошена/));
       if (scenario === "edited") item.input[0].text = "Изменено в Codex";
       if (scenario !== "stop") {
         recordSteer(owner, id);
@@ -905,7 +906,7 @@ test(
       [1, 2, 1, 0],
     );
     await send("run");
-    assert.ok(events.some((e) => e.activity?.includes("2 из 5")));
+    assert.ok(events.some((e) => russian(e.activity)?.includes("2 из 5")));
     assert.ok(events.some((e) => e.model === "next"));
     assert.equal(events.at(-1).text, "Готово");
     const work = events.at(-1).work;
@@ -975,9 +976,9 @@ test(
     );
     assert.equal(events.at(-1).text, "## Мой план целиком");
     assert.equal(events.at(-1).item, "proposal");
-    await assert.rejects(send("partial-plan"), /остановлен/);
+    await assert.rejects(send("partial-plan"), says(/остановлен/));
     assert.equal(events.at(-1).text, "## Мой план");
-    await assert.rejects(send("limits"), /Лимит Codex исчерпан. Сброс/);
+    await assert.rejects(send("limits"), says(/Лимит Codex исчерпан. Сброс/));
     assert.equal(events.filter((e) => e.usageChanged).length, 1);
     await send("approve");
     assert.equal(events.at(-1).text, "approved");

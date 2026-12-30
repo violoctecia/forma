@@ -1,3 +1,4 @@
+import { locale, t } from "../language.ts";
 import { showPictures } from "../markdown/pictures.ts";
 import { modelLabel } from "../composer/model-label.ts";
 import { workHistory, timeline } from "./work-history.ts";
@@ -32,11 +33,15 @@ interface MessageActions {
   addContext: (ref: Reference) => void;
 }
 
-const clock = new Intl.DateTimeFormat("ru-RU", { timeStyle: "short" });
-const fullDate = new Intl.DateTimeFormat("ru-RU", {
+const clock = new Intl.DateTimeFormat(locale, { timeStyle: "short" });
+const fullDate = new Intl.DateTimeFormat(locale, {
   dateStyle: "long",
   timeStyle: "medium",
 });
+
+// A demo reply is saved in the language it was written in.
+const demoReply =
+  /^(?:Демо · Сообщение осталось в этом чате\.|Demo · The message stayed in this chat\.)/;
 
 export type MessageView = ReturnType<typeof messageView>;
 export function messageView(view: FeedView, { open, focusQuote, addContext }: MessageActions) {
@@ -93,16 +98,15 @@ export function messageView(view: FeedView, { open, focusQuote, addContext }: Me
     }
     a.classList.remove("streaming");
     a.classList.toggle("progress", !!info?.progress);
-    const isNotice =
-      !first && typeof saved !== "object" && s.startsWith("Демо · Сообщение осталось в этом чате.");
+    const isNotice = !first && typeof saved !== "object" && demoReply.test(s);
     if (isNotice) {
       a.classList.add("receipt");
-      a.append(el("text", ic(Check, 14) + "Демо · Сохранено на устройстве"));
+      a.append(el("text", ic(Check, 14) + t("Demo · Saved on this device")));
       return;
     }
     const agent = typeof saved === "string" ? saved : saved?.agent;
     a.setAttribute("role", "article");
-    a.ariaLabel = agent ? "Ответ " + agent : "Ответ ассистента";
+    a.ariaLabel = agent ? t("Answer from {agent}", { agent }) : t("Assistant answer");
     const local = c.id + "-" + (first ? "sample" : index);
     a.dataset.messageId = info?.messageId || "local-message-" + local;
     a.dataset.turnId = info?.turnId || "local-turn-" + local;
@@ -131,7 +135,10 @@ export function messageView(view: FeedView, { open, focusQuote, addContext }: Me
     if (first && c.id === "brand") {
       const recommendation = el(
         "text",
-        'Я бы выбрал <button class="inline-art">вариант 02</button>. Складка крыла напоминает бумажный самолётик. На тёмном фоне силуэт останется читаемым.',
+        t(
+          "I'd go with {option}. The wing fold looks like a paper plane. The silhouette stays readable on a dark background.",
+          { option: '<button class="inline-art">' + t("option 02") + "</button>" },
+        ),
       );
       recommendation.querySelector("button")!.onclick = () => preview(1, addContext);
       a.append(gallery(addContext), recommendation);
@@ -141,7 +148,7 @@ export function messageView(view: FeedView, { open, focusQuote, addContext }: Me
         chart(),
         el(
           "text",
-          "Пик пришёлся на воскресенье — <b>2 320 посещений</b>. Меньше всего посещений было в понедельник — 1 210.",
+          t("The peak was on Sunday: <b>2,320 visits</b>. Monday had the fewest visits: 1,210."),
         ),
       );
     }
@@ -152,14 +159,18 @@ export function messageView(view: FeedView, { open, focusQuote, addContext }: Me
         : plainAnswer(s);
     const tools = el("tools");
     tools.append(
-      btn(Copy, "Скопировать ответ", (e) => copyText(e.currentTarget as HTMLElement, content())),
+      btn(Copy, t("Copy answer"), (e) => copyText(e.currentTarget as HTMLElement, content())),
     );
     if (info?.model) {
       const meta = modelLabel(agent || c.model, info.model, info.effort);
       meta.classList.add("answer-meta");
       meta.setAttribute("role", "note");
-      const detail = info.effort ? ". Уровень размышления — " + info.effort.toLowerCase() : "";
-      meta.ariaLabel = meta.dataset.tip = info.model + detail;
+      meta.ariaLabel = meta.dataset.tip = info.effort
+        ? t("{model}. Reasoning effort: {effort}", {
+            model: info.model,
+            effort: info.effort.toLowerCase(),
+          })
+        : info.model;
       tools.append(meta);
     }
     if (info?.receivedAt && !info.progress) {
@@ -172,7 +183,7 @@ export function messageView(view: FeedView, { open, focusQuote, addContext }: Me
         tools.append(time);
       }
     }
-    if (first && live) tools.append(el("sample-label", "Пример", "span"));
+    if (first && live) tools.append(el("sample-label", t("Example"), "span"));
     a.append(tools);
   }
   return { user, reply };

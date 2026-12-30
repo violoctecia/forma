@@ -3,6 +3,7 @@ import type { AnswerStream } from "../sessions/turn-stream.ts";
 import { connect } from "./codex-connection.ts";
 import { refuseCodex, unavailable } from "./codex-requests.ts";
 import { spawnCodex, type Rpc } from "./codex-spare.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 // Uses the connection instead of starting a turn. The second argument takes
 // what to call when the connection closes.
@@ -33,7 +34,7 @@ export async function codexQuery<T>(
       release = fn;
     });
   } finally {
-    connection.close(Error("Запрос завершён"));
+    connection.close(Error(msg("The request is finished")));
   }
 }
 
@@ -51,7 +52,7 @@ export async function checkCodex(root: string, res: AnswerStream): Promise<void>
 }
 export async function assertAccount(rpc: Rpc): Promise<void> {
   const { account } = await rpc("account/read", { refreshToken: false });
-  if (account?.type !== "chatgpt") throw Error("Войдите в Codex через ChatGPT");
+  if (account?.type !== "chatgpt") throw Error(msg("Sign in to Codex with ChatGPT"));
 }
 
 interface Channel {

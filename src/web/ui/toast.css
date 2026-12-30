@@ -37,3 +37,7 @@
 #toast button svg {
   width: 13px;
 }
+/* A long message must not cut "Undo". */
+#toast .action {
+  flex: none;
+}

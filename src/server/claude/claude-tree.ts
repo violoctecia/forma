@@ -8,6 +8,7 @@ import { startCompaction, endCompaction } from "../../shared/codex-progress.ts";
 import { asksPerson, toolStart, toolEnd, toolsAway, openStep } from "../sessions/open-steps.ts";
 import type { OpenStep } from "../sessions/open-steps.ts";
 import type { LiveWork, Message, Step, Usage, Wire } from "../../shared/types.ts";
+import { localize, msg } from "../../shared/i18n/text.ts";
 
 // One journal entry, kept in the cache. An entry without a role is invisible.
 export interface TreeNode {
@@ -143,7 +144,7 @@ export function collectClaude(
     if (!text.trim() && !images) return;
     Object.assign(node, {
       role: "user",
-      text: text || "Изображение",
+      text: text || msg("Image"),
       images: images || undefined,
       // Queued and system messages join a running turn, they don't interrupt it.
       fresh: ["typed", "sdk", "suggestion_accepted"].includes(r.promptSource) || undefined,
@@ -180,14 +181,15 @@ export function collectClaude(
 }
 
 const notice = (text: string, failed = false): Step => ({ kind: "notice", text, failed, count: 1 });
-export const wasCut = "Ответ прерван";
-export const brokeOff = "Ответ оборвался";
+export const wasCut = msg("Answer interrupted");
+export const brokeOff = msg("Answer cut off");
 export function cutNotice(reason?: string) {
-  if (reason === brokeOff) return notice(brokeOff, true);
-  if (reason === "stopped") return notice("Ответ остановлен");
-  if (reason === "closed") return notice(wasCut + ". Forma закрылась или перезапустилась");
-  if (reason === "error") return notice(wasCut + " из-за ошибки", true);
-  return reason ? notice(wasCut + ". " + reason, true) : notice(wasCut);
+  // Forma kept this reason in Russian before it spoke two languages.
+  if (reason === brokeOff || reason === localize("ru", brokeOff)) return notice(brokeOff, true);
+  if (reason === "stopped") return notice(msg("Answer stopped"));
+  if (reason === "closed") return notice(msg("Answer interrupted. Forma was closed or restarted"));
+  if (reason === "error") return notice(msg("Answer interrupted by an error"), true);
+  return reason ? notice(msg("Answer interrupted. {reason}", { reason }), true) : notice(wasCut);
 }
 
 // Parallel results sit on sibling branches, so read the journal in file order.
@@ -246,7 +248,7 @@ function render(path: TreeNode[], partial: boolean) {
       continue;
     }
     if (n.interrupt) {
-      finish(n.at, "Ответ остановлен");
+      finish(n.at, msg("Answer stopped"));
       continue;
     }
     if (n.background) {
@@ -255,11 +257,11 @@ function render(path: TreeNode[], partial: boolean) {
         out.work = beginWork(n.at);
       }
       out.work.steps.push(n.background);
-      out.activity = "Проверяю результат фоновой задачи";
+      out.activity = msg("Checking the background task result");
       continue;
     }
     if (n.result && out.work) {
-      out.activity = "Изучаю результат";
+      out.activity = msg("Reviewing the result");
       if (n.changes) out.work.steps.push(...n.changes);
     }
     if (!n.role) continue;

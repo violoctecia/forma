@@ -1,5 +1,7 @@
 // The page's side of voice-worker.js. All chats share one worker: the loaded
 // model takes about 120 MB, so it goes away when nobody has spoken for a while.
+import { language, t } from "../language.ts";
+import { localize } from "../../shared/i18n/text.ts";
 import type { Word } from "./voice-engine.ts";
 import type { VoiceReply, VoiceRequest } from "./voice-worker.ts";
 
@@ -31,14 +33,14 @@ function open() {
   worker = new Worker(new URL("./voice-worker.ts", import.meta.url), { type: "module" });
   worker.onmessage = ({ data }: MessageEvent<VoiceReply>) => {
     // After an error the memory of the model can't be trusted. Start anew.
-    if (data.error) return stop(Error(data.error));
+    if (data.error) return stop(Error(localize(language, data.error)));
     const take = takes.get(data.id!);
     if (data.final === undefined) take?.heard(data.words!);
     else take?.done(data.final);
   };
   worker.onerror = (event) => {
     event.preventDefault();
-    stop(Error("Не удалось распознать речь"));
+    stop(Error(t("Could not transcribe the speech")));
   };
 }
 
@@ -65,12 +67,12 @@ export function recognize(heard: Take["heard"]) {
     fail: (error) => end("reject", error),
   });
   const tell = (type: VoiceRequest["type"], pcm?: Float32Array) =>
-    takes.has(id) && worker!.postMessage({ id, type, pcm } satisfies VoiceRequest);
+    takes.has(id) && worker!.postMessage({ id, type, pcm, language } satisfies VoiceRequest);
   tell("start");
   return {
     push: (pcm: Float32Array) => tell("audio", pcm),
     finish() {
-      if (takes.has(id)) timer = setTimeout(() => stop(Error("Распознавание зависло")), stuck);
+      if (takes.has(id)) timer = setTimeout(() => stop(Error(t("Transcription got stuck"))), stuck);
       tell("finish");
       return result;
     },

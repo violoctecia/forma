@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { msg } from "../../shared/i18n/text.ts";
 
 // What Claude Code writes about each running process of its own.
 interface ProcessInfo {
@@ -58,12 +59,12 @@ export async function closeClaudeTerminal(dir: string, uid: string, patience = 8
   const open = await holders(dir, uid);
   for (const info of open) {
     if (info.kind !== "interactive" || info.entrypoint !== "cli" || !(await same(info)))
-      throw Error("Этот чат открыт не в терминале. Закрой его там, где он открыт.");
+      throw Error(msg("This chat is not open in a terminal. Close it where it is open."));
   }
   // Read again: checking the processes took a moment.
   const now = await holders(dir, uid);
   if (now.some((info) => info.status !== "idle" || !open.some(({ pid }) => pid === info.pid)))
-    throw Error("Claude Code в терминале ещё занят. Дождись конца работы.");
+    throw Error(msg("Claude Code in the terminal is still busy. Wait until it finishes."));
   for (const { pid } of now)
     try {
       process.kill(pid, "SIGTERM");
@@ -71,7 +72,8 @@ export async function closeClaudeTerminal(dir: string, uid: string, patience = 8
       /* Already gone. */
     }
   for (const end = Date.now() + patience; now.some(({ pid }) => alive(pid)); await pause(50))
-    if (Date.now() > end) throw Error("Claude Code не закрылся. Введи /exit в терминале.");
+    if (Date.now() > end)
+      throw Error(msg("Claude Code did not close. Type /exit in the terminal."));
 }
 
 // Sessions whose turns an earlier Forma left running when it crashed. The system

@@ -1,3 +1,4 @@
+import { translate, type Language } from "./i18n/text.ts";
 import type { Question, Reference, Wire } from "./types.ts";
 
 interface Caption {
@@ -9,7 +10,8 @@ export function question(text: string): Question {
   const row: Caption = {},
     request = userCaption(text, row);
   if (row.files) return { ...question(request), files: row.files };
-  if (text.startsWith(intro + "\n")) return parseReply(text) || { text };
+  const envelope = Object.values(envelopes).find((e) => text.startsWith(e.intro + "\n"));
+  if (envelope) return parseReply(text, envelope.comment) || { text };
   // Decode only the exact annotation envelope, never arbitrary pasted JSON.
   if (text.trimStart().startsWith("# Response annotations:")) {
     const found = text.match(
@@ -39,32 +41,45 @@ export function question(text: string): Question {
   return { text: text.trimEnd() };
 }
 
-const intro =
-  "Цитаты из твоих ответов — только контекст. Если нужно, вызови read_message по message_id.";
+// The agent reads the envelope in the language of the page. Sent messages stay in the
+// journals and are recognized by these exact words, so the words must not change.
+const envelopes: Record<Language, { intro: string; comment: string }> = {
+  en: {
+    intro:
+      "Quotes from your answers are context only. If needed, call read_message with the message_id.",
+    comment: "Comment: ",
+  },
+  ru: {
+    intro:
+      "Цитаты из твоих ответов — только контекст. Если нужно, вызови read_message по message_id.",
+    comment: "Комментарий: ",
+  },
+};
 const header = /^<reply_to message_id="([a-zA-Z0-9_.:-]{1,180})">$/;
 
 // Prefix every quoted line, including blank lines and literal closing tags.
 // Only the reference travels with the selection, never the original answer.
-export function formatReply(refs: Reference[], request: string) {
+export function formatReply(refs: Reference[], request: string, language: Language = "ru") {
   const quotes = refs.filter((r) => r.kind === "quote");
   if (!quotes.length) return request;
+  const { intro, comment } = envelopes[language];
   const lines = [intro];
   for (const ref of quotes) {
     const tag = '<reply_to message_id="' + ref.source?.messageId + '">';
     if (typeof ref.source?.messageId !== "string" || !header.test(tag))
-      throw Error("Не удалось определить сообщение. Выдели цитату заново.");
+      throw Error(translate(language, "Could not identify the message. Select the quote again."));
     lines.push(
       tag,
       ...(ref.text ?? ref.label ?? "").split("\n").map((line) => "> " + line),
       "</reply_to>",
     );
-    if (ref.annotation) lines.push("Комментарий: " + ref.annotation.replaceAll("\n", "\n  "));
+    if (ref.annotation) lines.push(comment + ref.annotation.replaceAll("\n", "\n  "));
   }
   if (request) lines.push("", request);
   return lines.join("\n");
 }
 
-function parseReply(text: string): Question | undefined {
+function parseReply(text: string, comment: string): Question | undefined {
   const lines = text.split("\n");
   const refs: Reference[] = [];
   let i = 1;
@@ -75,8 +90,8 @@ function parseReply(text: string): Question | undefined {
     while (lines[i]?.startsWith("> ")) quote.push(lines[i++].slice(2));
     if (!quote.length || lines[i++] !== "</reply_to>") return;
     let annotation = "";
-    if (lines[i]?.startsWith("Комментарий: ")) {
-      annotation = lines[i++].slice("Комментарий: ".length);
+    if (lines[i]?.startsWith(comment)) {
+      annotation = lines[i++].slice(comment.length);
       while (lines[i]?.startsWith("  ")) annotation += "\n" + lines[i++].slice(2);
     }
     refs.push({

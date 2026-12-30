@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { AccessMode, Frame, Wire } from "../shared/types.ts";
 import type { AnswerStream } from "./sessions/turn-stream.ts";
+import { msg } from "../shared/i18n/text.ts";
 
 export type Emit = (frame: Frame) => void;
 export type Ask = (title: string, detail: string, signal?: AbortSignal) => Promise<boolean>;
@@ -44,7 +45,7 @@ export function approvalChannel(
       const deny = () => decide(id, false);
       const timer = setTimeout(() => {
         if (!res.destroyed && !res.writableEnded)
-          event({ notice: "Время подтверждения истекло. Действие отклонено." });
+          event({ notice: msg("The approval timed out. The action was declined.") });
         deny();
       }, 180000);
       signal?.addEventListener("abort", deny, { once: true });
@@ -96,7 +97,7 @@ export function codexPolicy(mode: string): Policy {
         },
       };
     default:
-      throw Error("Неизвестный режим доступа");
+      throw Error(msg("Unknown access mode"));
   }
 }
 
@@ -115,7 +116,9 @@ export async function codexApproval(
     const detail = [
       p.cwd || cwd,
       p.reason,
-      file && p.grantRoot && "Запрошена запись до конца сеанса в " + p.grantRoot,
+      file &&
+        p.grantRoot &&
+        msg("Requests write access until the end of the session: {path}", { path: p.grantRoot }),
       file
         ? files
             .map(([path, change]) =>
@@ -134,7 +137,7 @@ export async function codexApproval(
       .filter(Boolean)
       .join("\n");
     const allow = await ask(
-      file ? "Разрешить изменение файлов?" : "Разрешить команду Codex?",
+      file ? msg("Allow file changes?") : msg("Allow this Codex command?"),
       detail,
     );
     return {
@@ -145,7 +148,7 @@ export async function codexApproval(
     const ok =
       p.permissions &&
       (await ask(
-        "Дополнительные разрешения до конца ответа",
+        msg("Additional permissions until the end of the answer"),
         JSON.stringify({ cwd, reason: p.reason, permissions: p.permissions }, null, 2),
       ));
     return { permissions: ok ? p.permissions : {}, scope: "turn" };
@@ -155,7 +158,9 @@ export async function codexApproval(
   const detail = [
     p.cwd || cwd,
     p.reason,
-    file && p.grantRoot && "Запрошена запись до конца сеанса в " + p.grantRoot,
+    file &&
+      p.grantRoot &&
+      msg("Requests write access until the end of the session: {path}", { path: p.grantRoot }),
     file && changes?.map((x) => [x.path, x.diff].filter(Boolean).join("\n")).join("\n"),
     p.command,
     p.networkApprovalContext && JSON.stringify(p.networkApprovalContext),
@@ -164,10 +169,10 @@ export async function codexApproval(
     .filter(Boolean)
     .join("\n");
   const title = file
-    ? "Разрешить изменение файлов?"
+    ? msg("Allow file changes?")
     : p.kind === "writeStdin"
-      ? "Разрешить ввод в запущенный терминал?"
-      : "Разрешить действие Codex?";
+      ? msg("Allow input to a running terminal?")
+      : msg("Allow this Codex action?");
   const allowed =
     (file || (command && (p.command || p.networkApprovalContext))) &&
     (!p.availableDecisions || p.availableDecisions.includes("accept")) &&

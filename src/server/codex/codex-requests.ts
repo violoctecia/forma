@@ -4,6 +4,7 @@ import { whileAsking } from "../sessions/open-steps.ts";
 import type { codexTasks } from "../sessions/running-tasks.ts";
 import type { Connection } from "./codex-connection.ts";
 import { codexElicitation, codexQuestions, type RequestId } from "./codex-input.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 // What the parts of one Codex answer share.
 export interface CodexTurn {
@@ -116,7 +117,8 @@ export function codexRequests({
     const controller: Controller = new AbortController();
     if (active && child) controller.childId = target;
     const ask: Ask = active
-      ? (title, detail) => askUser(child ? "Субагент · " + title : title, detail, controller.signal)
+      ? (title, detail) =>
+          askUser(child ? msg("Subagent · {title}", { title }) : title, detail, controller.signal)
       : nobody;
     let reply: Promise<object>;
     if (method === "item/tool/requestUserInput") {

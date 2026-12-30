@@ -1,4 +1,5 @@
 import type { LiveWork, Wire } from "../../shared/types.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 // Only the short display heading from Codex's public summary channel.
 // Never use raw model content, tool arguments, file paths or output as labels.
@@ -25,7 +26,9 @@ export function browserLabel(text: unknown): string | undefined {
   );
   if (!match) return;
   try {
-    return JSON.parse(match[1]).replace(/\s+/gu, " ").trim().slice(0, 160) || "Работа в браузере";
+    return (
+      JSON.parse(match[1]).replace(/\s+/gu, " ").trim().slice(0, 160) || msg("Use the browser")
+    );
   } catch {
     return;
   }
@@ -35,6 +38,14 @@ export function browserCall(item: Wire): boolean {
   return item.server === "cua_repl" || item.tool === "mcp__cua_repl__js";
 }
 
+export const runCommand = msg("Run a command");
+const running: Record<string, string> = {
+  [msg("Run tests")]: msg("Running tests"),
+  [msg("Build the project")]: msg("Building the project"),
+  [msg("Search the project")]: msg("Searching the project"),
+  [msg("Review changes")]: msg("Reviewing changes"),
+};
+
 // Classify common commands locally. Do not copy shell text or arguments.
 export function commandLabel(command: unknown): string {
   if (Array.isArray(command)) command = command.at(-1);
@@ -43,12 +54,12 @@ export function commandLabel(command: unknown): string {
       ? command.trimStart().replace(/^(?:cd [^;&|\n]+?\s*&&\s*)/, "")
       : "";
   if (/^(?:(?:npm|pnpm|yarn|bun) (?:run )?test|node --test|pytest|go test|cargo test)\b/.test(line))
-    return "Запуск тестов";
+    return msg("Run tests");
   if (/^(?:(?:npm|pnpm|yarn|bun) (?:run )?build|go build|cargo build)\b/.test(line))
-    return "Сборка проекта";
-  if (/^(?:rg|grep|find)\s/.test(line)) return "Поиск в проекте";
-  if (/^git (?:diff|status)\b/.test(line)) return "Проверка изменений";
-  return "Запуск команды";
+    return msg("Build the project");
+  if (/^(?:rg|grep|find)\s/.test(line)) return msg("Search the project");
+  if (/^git (?:diff|status)\b/.test(line)) return msg("Review changes");
+  return runCommand;
 }
 
 // Only explicit display fields, never arbitrary tool input or command output.
@@ -83,14 +94,8 @@ export function actionDescription(item: Wire): string | undefined {
 
 function runningCommand(command: unknown, completed: boolean): string | undefined {
   const label = commandLabel(command);
-  if (label === "Запуск команды") return;
+  if (label === runCommand) return;
   if (completed) return label;
-  const running: Record<string, string> = {
-    "Запуск тестов": "Запускаю тесты",
-    "Сборка проекта": "Собираю проект",
-    "Поиск в проекте": "Ищу в проекте",
-    "Проверка изменений": "Проверяю изменения",
-  };
   return running[label];
 }
 
@@ -102,72 +107,74 @@ export function codexActivity(item: Wire, completed: boolean, work?: LiveWork): 
       return summaryTitle((item.summary_text ?? item.summary)?.at(-1));
     case "commandexecution": {
       const actions = item.commandActions ?? item.parsed_cmd ?? [];
-      if (actions.some((a: Wire) => a.type === "search")) return "Ищу в проекте";
-      if (actions.some((a: Wire) => a.type === "read")) return "Изучаю файлы";
+      if (actions.some((a: Wire) => a.type === "search")) return msg("Searching the project");
+      if (actions.some((a: Wire) => a.type === "read")) return msg("Reading files");
       if (actions.some((a: Wire) => ["list_files", "listFiles"].includes(a.type)))
-        return "Изучаю структуру проекта";
+        return msg("Exploring the project structure");
       return (
         runningCommand(item.command, completed) ||
-        (completed ? "Изучаю результат команды" : work?.pendingHeading || "Выполняю команду")
+        (completed
+          ? msg("Reviewing the command output")
+          : work?.pendingHeading || msg("Running a command"))
       );
     }
     case "filechange":
-      return completed ? "Проверяю изменения" : "Вношу изменения";
+      return completed ? msg("Reviewing changes") : msg("Making changes");
     case "extension":
       if (item.kind === "web.search")
-        return completed ? "Изучаю результаты поиска" : "Ищу в интернете";
-      if (item.kind === "clock.sleep") return completed ? "Продолжаю работу" : "Жду";
+        return completed ? msg("Reviewing the search results") : msg("Searching the web");
+      if (item.kind === "clock.sleep") return completed ? msg("Continuing") : msg("Waiting");
       break;
     case "plan":
-      return completed ? "Продолжаю работу" : "Составляю план";
+      return completed ? msg("Continuing") : msg("Making a plan");
     case "sleep":
-      return completed ? "Продолжаю работу" : "Жду";
+      return completed ? msg("Continuing") : msg("Waiting");
     case "imagegeneration":
-      return completed ? "Проверяю изображение" : "Создаю изображение";
+      return completed ? msg("Checking the image") : msg("Creating an image");
     case "subagentactivity":
     case "collabagenttoolcall":
-      return completed ? "Изучаю результат" : "Работаю с агентом";
+      return completed ? msg("Reviewing the result") : msg("Working with a subagent");
     case "enteredreviewmode":
-      return "Проверяю изменения";
+      return msg("Reviewing changes");
     case "websearch":
-      return completed ? "Изучаю результаты поиска" : "Ищу в интернете";
+      return completed ? msg("Reviewing the search results") : msg("Searching the web");
     case "imageview":
-      return "Рассматриваю изображение";
+      return msg("Looking at an image");
     case "dynamictoolcall":
     case "mcptoolcall":
-      if (browserCall(item)) return "Работаю в браузере";
-      return completed ? "Изучаю результат" : "Работаю с инструментом";
+      if (browserCall(item)) return msg("Using the browser");
+      return completed ? msg("Reviewing the result") : msg("Using a tool");
     case "contextcompaction":
-      return completed ? "Продолжаю работу" : "Сжимаю контекст";
+      return completed ? msg("Continuing") : msg("Compacting context");
   }
 }
 
 export function claudeActivity(block: Wire): string | undefined {
-  if (block?.type === "thinking") return "Думаю";
+  if (block?.type === "thinking") return msg("Thinking");
   if (block?.type !== "tool_use") return;
   const description = actionDescription(block);
   if (description) return description;
   switch (block.name) {
     case "Read":
-      return "Изучаю файлы";
+      return msg("Reading files");
     case "Grep":
     case "Glob":
-      return "Ищу в проекте";
+      return msg("Searching the project");
     case "Edit":
     case "Write":
-      return "Вношу изменения";
+      return msg("Making changes");
     case "Bash":
-      return runningCommand(block.input?.command, false) || "Выполняю команду";
+      return runningCommand(block.input?.command, false) || msg("Running a command");
     case "Agent":
     case "Task":
-      return "Работаю с агентом";
+      return msg("Working with a subagent");
     case "Monitor":
-      return "Отслеживаю изменения";
+      return msg("Watching for changes");
     case "WebSearch":
-      return "Ищу в интернете";
+      return msg("Searching the web");
     case "WebFetch":
-      return "Читаю страницу";
+      return msg("Reading a web page");
     default:
-      return "Работаю с инструментом";
+      return msg("Using a tool");
   }
 }

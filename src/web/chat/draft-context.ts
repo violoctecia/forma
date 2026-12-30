@@ -1,4 +1,5 @@
 // What is attached to the message being written.
+import { t } from "../language.ts";
 import { logo, menu, note } from "../ui/ui.ts";
 import { st, save } from "../state.ts";
 import { sameQuote, type annotationView } from "./annotations.ts";
@@ -16,7 +17,7 @@ interface DraftParts {
 }
 export type DraftContext = ReturnType<typeof draftContext>;
 export function draftContext(c: Chat, { tokens, q, annotations, open, changed }: DraftParts) {
-  let placeholder = "Ответить…";
+  let placeholder = t("Reply…");
   function render() {
     tokens.replaceChildren();
     const quotes: Reference[] = [];
@@ -25,7 +26,7 @@ export function draftContext(c: Chat, { tokens, q, annotations, open, changed }:
         ref.id ??= crypto.randomUUID();
         quotes.push(ref);
       }
-      const t = referenceChip(
+      const chip = referenceChip(
         ref,
         ref.kind === "quote"
           ? (e) => annotations.edit(ref, (e.currentTarget as Element).getBoundingClientRect())
@@ -36,17 +37,17 @@ export function draftContext(c: Chat, { tokens, q, annotations, open, changed }:
           q.focus();
         },
       );
-      tokens.append(t);
+      tokens.append(chip);
     }
     annotations.mark(quotes);
     if (c.context?.length) tokens.scrollTop = tokens.scrollHeight;
     placeholder = c.context?.some((r) => r.kind === "art")
-      ? "Что изменить в иконке?"
+      ? t("What should change in the icon?")
       : c.context?.length
-        ? "Что обсудим?"
+        ? t("What should we discuss?")
         : c.q || c.history || c.session
-          ? "Ответить…"
-          : "Написать сообщение…";
+          ? t("Reply…")
+          : t("Write a message…");
     changed();
     save();
   }
@@ -70,7 +71,7 @@ export function draftContext(c: Chat, { tokens, q, annotations, open, changed }:
     } else {
       const item = tokens.children[index];
       item?.scrollIntoView({ block: "nearest" });
-      note("Уже добавлено");
+      note(t("Already added"));
     }
     if (focus) q.focus({ preventScroll: true });
   }
@@ -83,7 +84,7 @@ export function draftContext(c: Chat, { tokens, q, annotations, open, changed }:
         html: logo(x.model),
         run: () => add({ kind: "chat", id: x.id, session: x.session, label: x.title }),
       }));
-    menu(anchor, ["Добавить ссылку на чат", ...rows], {
+    menu(anchor, [t("Add a chat reference"), ...rows], {
       above: true,
       cls: "pick-ref",
     });

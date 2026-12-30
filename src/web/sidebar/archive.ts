@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { note } from "../ui/ui.ts";
 import { live, query } from "../sessions/query.ts";
 import type { Workspace } from "../../shared/types.ts";
@@ -40,7 +41,7 @@ export async function setArchived(change: Change, on: boolean) {
     return true;
   } catch {
     apply(change, !on);
-    note("Не удалось сохранить архив. Попробуй ещё раз.", false);
+    note(t("Could not save the archive. Try again."), false);
     return false;
   } finally {
     pending--;

@@ -8,6 +8,7 @@ import { mkdirSync, chmodSync } from "node:fs";
 import { join } from "node:path";
 import type { AccessMode, Approval, Frame, Message, Settings } from "../../shared/types.ts";
 import type { ChatLink } from "./reply-reader.ts";
+import { msg, msgValues } from "../../shared/i18n/text.ts";
 
 // A checked request of the page. The digest covers whatever else it carries.
 export interface TurnRequest {
@@ -72,12 +73,13 @@ export interface Job extends EventEmitter {
   publish(line: string): boolean;
   end(): void;
 }
-const stopped = "Ответ остановлен";
-// Keep only Forma's own messages. A foreign one may quote a path or a request.
+const stopped = msg("Answer stopped");
+// Keep only Forma's own messages. A foreign one, or a value in ours, may quote a path or a request.
 function endReason(error: string) {
   if (error === stopped) return "stopped";
   if (!error) return "";
-  return /[а-яё]/i.test(error) && !/["«/\\]/.test(error) ? error.slice(0, 200) : "error";
+  const values = msgValues(error);
+  return values && !values.some((value) => /["«/\\]/.test(value)) ? error : "error";
 }
 export function turns(dir?: string) {
   // Store only receipts. Never persist prompts, credentials, files or tool output.
@@ -300,10 +302,12 @@ export function turns(dir?: string) {
         if (row) {
           const error =
             row.status === "done"
-              ? "Ответ уже завершён. Проверь историю чата."
+              ? msg("The answer is already finished. Check the chat history.")
               : row.status === "interrupted"
-                ? "Ответ прерван. Перед повтором проверь выполненные действия."
-                : "Результат запроса неизвестен. Проверь историю чата перед повторной отправкой.";
+                ? msg("The answer was interrupted. Check what has been done before trying again.")
+                : msg(
+                    "The result of the request is unknown. Check the chat history before sending again.",
+                  );
           return res.end(JSON.stringify({ error, receipt: row.status }) + "\n");
         }
       }

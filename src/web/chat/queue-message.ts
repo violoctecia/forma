@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { accessMode } from "../composer/access.ts";
 import {
   queueState,
@@ -29,7 +30,7 @@ export async function queueMessage(chat: Chat, text: string, refs: Reference[]) 
         { text, refs, id: crypto.randomUUID(), mode: accessMode(chat) },
       ]);
     } catch {
-      return note("Для очереди нет места. Сообщение оставлено в поле ввода.", false);
+      return note(t("No room for the queue. The message is still in the input field."), false);
     }
     chat.draft = "";
     chat.context = [];
@@ -39,7 +40,7 @@ export async function queueMessage(chat: Chat, text: string, refs: Reference[]) 
     return;
   }
   if (refs.some((r) => r.kind === "chat"))
-    return note("Ссылку на чат можно отправить после завершения ответа.", false);
+    return note(t("A chat reference can be sent once the answer finishes."), false);
   const controller = new AbortController();
   const clientId = crypto.randomUUID();
   const running = working(chat);
@@ -70,13 +71,13 @@ export async function queueMessage(chat: Chat, text: string, refs: Reference[]) 
         if (data.queued === clientId) accepted = true;
       },
     );
-    if (!accepted) throw Error("Нет подтверждения. Проверь очередь в Codex перед повтором.");
+    if (!accepted) throw Error(t("No confirmation. Check the queue in Codex before trying again."));
   } catch (error) {
     if (!accepted) note((error as Error).message, false);
   } finally {
     if (accepted) {
       if (running) (state.local ??= new Set()).add(clientId);
-      const pending = { id: clientId, preview: text || refs[0]?.label || "Цитата" };
+      const pending = { id: clientId, preview: text || refs[0]?.label || t("Quote") };
       if (connection.queue)
         state.items = [...(state.items || []).filter((x) => x.id !== clientId), pending];
       else (chat.queued ??= []).push(pending);

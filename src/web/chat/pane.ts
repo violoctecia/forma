@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import type {
   DockviewGroupPanel,
   DockviewPanelApi,
@@ -66,16 +67,16 @@ export function createPane({
   const provider = el("pane-provider", "", "span");
   provider.setAttribute("role", "img");
   const label = el("title-text", "", "span");
-  const name = btn(null, "Переименовать чат", edit, "title-action");
+  const name = btn(null, t("Rename chat"), edit, "title-action");
   name.append(label, el("title-pencil", ic(Pencil, 13), "span"));
   name.draggable = true;
   const field = el("title-edit", "", "input");
   field.type = "text";
   field.maxLength = 60;
   field.autocomplete = "off";
-  field.setAttribute("aria-label", "Название чата");
+  field.setAttribute("aria-label", t("Chat name"));
   field.hidden = true;
-  const close = btn(X, "Закрыть панель", () => closePane(panel), "close-pane");
+  const close = btn(X, t("Close pane"), () => closePane(panel), "close-pane");
   title.append(provider, name, field);
   heading.append(title, close);
   let panel: DockviewPanelApi,
@@ -93,8 +94,8 @@ export function createPane({
   }
   function syncTitle() {
     label.textContent = current.title;
-    name.ariaLabel = "Переименовать чат «" + current.title + "»";
-    name.dataset.tip = "Переименовать чат";
+    name.ariaLabel = t("Rename chat “{title}”", { title: current.title });
+    name.dataset.tip = t("Rename chat");
     element.setAttribute("aria-label", current.title);
   }
   function edit(e: MouseEvent) {
@@ -152,8 +153,8 @@ export function createPane({
   name.onpointerenter = () => {
     name.dataset.tip =
       label.scrollWidth > label.clientWidth
-        ? current.title + " · Переименовать"
-        : "Переименовать чат";
+        ? t("{title} · Rename", { title: current.title })
+        : t("Rename chat");
   };
   name.ondragstart = (e) => beginDrag(e, current);
   heading.ondblclick = (e) => {

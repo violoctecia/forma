@@ -3,6 +3,7 @@ import type { Rpc } from "./codex-spare.ts";
 import { question } from "../../shared/reply-format.ts";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import { msg } from "../../shared/i18n/text.ts";
 
 // A queued message that was also sent into the running turn.
 export interface Receipt {
@@ -26,7 +27,7 @@ export async function listQueue(rpc: Rpc, threadId: string): Promise<Wire[]> {
   const visited = new Set<string | undefined>();
   let cursor: string | undefined;
   do {
-    if (visited.has(cursor)) throw Error("Codex повторил страницу очереди");
+    if (visited.has(cursor)) throw Error(msg("Codex repeated a page of the queue"));
     visited.add(cursor);
     const page: Wire = await rpc("thread/queue/list", { threadId, cursor, limit: 100 });
     items.push(...page.data);
@@ -79,7 +80,7 @@ export function queueView(
         images,
         steering: !!receipt && !receipt.failed,
         delivered: !!receipt?.failed || !!delivered?.has(item.clientUserMessageId),
-        preview: text.trim() || (images ? "Изображение" : prefix ? "Цитата" : "Вложение"),
+        preview: text.trim() || (images ? msg("Image") : prefix ? msg("Quote") : msg("Attachment")),
       };
     }),
   };
@@ -96,9 +97,9 @@ export function recordSteer(owner: QueueOwner | undefined, clientId: string): vo
     const current = (await listQueue(rpc, threadId)).find((x) => x.id === item.id);
     if (current) {
       // Never discard an edit made in another client during delivery.
-      if (!isDeepStrictEqual(current, item)) throw Error("Очередь изменилась");
+      if (!isDeepStrictEqual(current, item)) throw Error("The queue has changed");
       const result = await rpc("thread/queue/delete", { threadId, queuedSubmissionId: item.id });
-      if (!result?.deleted) throw Error("Нет подтверждения удаления");
+      if (!result?.deleted) throw Error("The deletion was not confirmed");
     }
     owner!.receipts!.delete(clientId);
   })().catch(() => {
@@ -132,18 +133,18 @@ export async function changeQueue(
   const items = await listQueue(rpc, threadId);
   const index = items.findIndex((x) => x.id === data.key);
   if (index < 0 || queueView(items).version !== data.version)
-    throw Error("Очередь уже изменилась. Проверь её и повтори действие.");
+    throw Error(msg("The queue has already changed. Check it and try again."));
   const item = items[index];
   const clientId = item.clientUserMessageId;
   const prior = owner?.receipts?.get(clientId);
   if (prior && !(prior.failed && data.op === "delete"))
-    throw Error("Для этого сообщения уже запрошена корректировка.");
+    throw Error(msg("This message has already been sent to steer the answer."));
   const params = { threadId, queuedSubmissionId: item.id };
   switch (data.op) {
     case "edit": {
       const { editable, prefix } = parts(item);
       if (!editable || typeof data.text !== "string" || !data.text.trim())
-        throw Error("Проверь текст сообщения.");
+        throw Error(msg("Check the message text."));
       const input = item.input.slice();
       const at = input.findIndex((x: Wire) => x.type === "text");
       const block = { type: "text", text: prefix + data.text, text_elements: [] };
@@ -159,7 +160,7 @@ export async function changeQueue(
     case "up":
     case "down": {
       const to = index + (data.op === "up" ? -1 : 1);
-      if (!items[to]) throw Error("Порядок изменился.");
+      if (!items[to]) throw Error(msg("The order has changed."));
       const ids = items.map((x) => x.id);
       [ids[index], ids[to]] = [ids[to], ids[index]];
       await rpc("thread/queue/reorder", { threadId, queuedSubmissionIds: ids });
@@ -167,7 +168,7 @@ export async function changeQueue(
     }
     case "steer": {
       if (!owner?.active || data.turn !== owner.turnId)
-        throw Error("Ответ уже изменился. Проверь очередь.");
+        throw Error(msg("The answer has already changed. Check the queue."));
       const receipt: Receipt = { rpc, threadId, item };
       (owner.receipts ??= new Map()).set(clientId, receipt);
       try {
@@ -179,7 +180,7 @@ export async function changeQueue(
           responsesapiClientMetadata: item.responsesapiClientMetadata,
         });
         if (ack.turnId !== owner.turnId)
-          throw Error("Не удалось подтвердить корректировку. Проверь историю и очередь.");
+          throw Error(msg("Could not confirm the steering. Check the history and the queue."));
       } catch (error) {
         if (!receipt.cleanup) owner.receipts!.delete(clientId);
         throw error;
@@ -188,9 +189,9 @@ export async function changeQueue(
     }
     case "delete":
       if (!(await rpc("thread/queue/delete", params)).deleted)
-        throw Error("Сообщение уже покинуло очередь.");
+        throw Error(msg("The message has already left the queue."));
       break;
     default:
-      throw Error("Неизвестное действие.");
+      throw Error(msg("Unknown action."));
   }
 }

@@ -7,6 +7,7 @@ import type {
   Settings as ClaudeSettings,
 } from "@anthropic-ai/claude-agent-sdk";
 import type { ModelInfo, Settings } from "../../shared/types.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 type Catalog = Pick<SDKControlInitializeResponse, "fast_mode_disabled_reason"> & {
   models?: (Pick<ClaudeModel, "value"> & Partial<ClaudeModel>)[];
@@ -79,7 +80,7 @@ async function discover(options: Options) {
       resolveSettings({ cwd: options.cwd, settingSources: options.settingSources }),
     ]);
     const models = claudeModelsFrom(info, settings.effective);
-    if (!models.length) throw Error("Claude Code не вернул список моделей");
+    if (!models.length) throw Error(msg("Claude Code did not return a list of models"));
     return models;
   } finally {
     clearTimeout(timer);
@@ -103,12 +104,12 @@ export function claudeModels(options: Options) {
 export function claudeSelection(models: ModelInfo[], settings?: Settings) {
   if (!settings) return {};
   const m = models.find((x) => x.id === settings.model);
-  if (!m) throw Error("Модель Claude недоступна. Выбери другую модель.");
+  if (!m) throw Error(msg("This Claude model is unavailable. Choose another model."));
   const { effort, serviceTier } = settings;
   if (effort != null && !m.efforts.includes(effort))
-    throw Error("Этот уровень размышления недоступен для выбранной модели Claude.");
+    throw Error(msg("This reasoning effort is unavailable for the selected Claude model."));
   if (serviceTier != null && (!m.fast || !["default", "priority"].includes(serviceTier)))
-    throw Error("Эта скорость недоступна для выбранной модели Claude.");
+    throw Error(msg("This speed is unavailable for the selected Claude model."));
   return {
     model: m.id,
     ...(effort ? { effort } : {}),

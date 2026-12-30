@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { ChevronRight, FileDiff } from "../ui/icons.ts";
 import { query } from "../sessions/query.ts";
 import { el, ic } from "../ui/ui.ts";
@@ -46,7 +47,7 @@ export function workPatch(step: Step, session?: string) {
   details.ontoggle = async () => {
     if (!details.open || loaded) return;
     loaded = true;
-    code.textContent = "Загрузка…";
+    code.textContent = t("Loading changes…");
     try {
       const { hunks }: { hunks?: Hunk[] } = await query({
         action: "claude-patch",
@@ -58,7 +59,7 @@ export function workPatch(step: Step, session?: string) {
       renderHunks(code, hunks);
     } catch {
       loaded = false;
-      code.textContent = "Изменения недоступны. Открой файл ещё раз, чтобы повторить.";
+      code.textContent = t("Changes unavailable. Open the file again to retry.");
     }
   };
   return details;

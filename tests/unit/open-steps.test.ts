@@ -16,6 +16,7 @@ import {
 } from "../../src/server/sessions/open-steps.ts";
 import { sessionIndex } from "../../src/server/sessions/session-index.ts";
 import type { Message } from "../../src/shared/types.ts";
+import { russian } from "./russian.ts";
 
 test("The awaited action is the oldest open one and never a question, an approval or a background command", async () => {
   const work = {},
@@ -98,7 +99,7 @@ test("Claude keeps the steps of a cut answer, says how it ended and times the op
   const result = (id: string) =>
     record("result-" + id, "user", [{ type: "tool_result", tool_use_id: id, content: "secret" }]);
   const notices = (m?: Message) =>
-    m!.work!.steps.filter((s) => s.kind === "notice").map((s) => s.text);
+    m!.work!.steps.filter((s) => s.kind === "notice").map((s) => russian(s.text));
 
   await writeFile(
     file,
@@ -132,7 +133,7 @@ test("Claude keeps the steps of a cut answer, says how it ended and times the op
   ] as const) {
     endings[asked] = reason;
     const last = (await index.resolve(chat)).messages!.at(-1)!.work!.steps.at(-1);
-    assert.deepEqual([last!.text, last!.failed], [text, failed]);
+    assert.deepEqual([russian(last!.text), last!.failed], [text, failed]);
   }
   endings[asked] = "stopped";
   assert.equal((await index.resolve(chat, cut.rev)).messages, undefined);

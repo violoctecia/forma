@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import {
   CornerDownRight,
   ListEnd,
@@ -25,7 +26,7 @@ type Row = QueueItem & { local?: boolean };
 
 export function queueBar(chat: Chat, form: HTMLElement) {
   const bar = el("queue-bar");
-  bar.ariaLabel = "Очередь Codex";
+  bar.ariaLabel = t("Codex queue");
   bar.setAttribute("role", "region");
   form.before(bar);
   const state = queueState(chat);
@@ -78,7 +79,7 @@ export function queueBar(chat: Chat, form: HTMLElement) {
       });
       if (!result) return false;
       if (op === "steer" && !result.items.some((x) => x.id === item.id))
-        note("Корректировка передана");
+        note(t("Steering message sent"));
       return true;
     } catch (err) {
       note((err as Error).message, false);
@@ -90,18 +91,18 @@ export function queueBar(chat: Chat, form: HTMLElement) {
   }
 
   function edit(item: Row, version?: string) {
-    modal("Сообщение в очереди", "queue-dialog");
+    modal(t("Queued message"), "queue-dialog");
     const field = el("", "", "textarea");
-    field.ariaLabel = "Текст в очереди";
+    field.ariaLabel = t("Queued text");
     field.value = item.text!;
     field.readOnly = !item.editable;
-    const save = btn(null, "Сохранить", async () => {
+    const save = btn(null, t("Save"), async () => {
       save.disabled = true;
       if (await change("edit", item, version, field.value)) {
         if (dlg.contains(field)) dlg.close();
       } else save.disabled = false;
     });
-    save.textContent = "Сохранить";
+    save.textContent = t("Save");
     const update = () => (save.disabled = !field.value.trim() || field.value === item.text);
     field.oninput = update;
     field.onkeydown = (e) => {
@@ -109,7 +110,8 @@ export function queueBar(chat: Chat, form: HTMLElement) {
     };
     update();
     dlg.append(field);
-    if (item.images) dlg.append(el("queue-info", "Вложений · " + item.images));
+    if (item.images)
+      dlg.append(el("queue-info", t("Attachments · {count}", { count: item.images })));
     if (item.editable) dlg.append(save);
     field.focus();
   }
@@ -121,14 +123,14 @@ export function queueBar(chat: Chat, form: HTMLElement) {
       current = session;
       refreshQueue(chat);
     }
-    bar.ariaLabel = session ? "Очередь Codex" : "Очередь Claude";
+    bar.ariaLabel = session ? t("Codex queue") : t("Claude queue");
     const items: Row[] = session
       ? (state.items ?? chat.queued ?? [])
       : followups(chat).map((x) => ({
           ...x,
           local: true,
           key: x.id,
-          preview: x.text || x.refs[0]?.label || "Цитата",
+          preview: x.text || x.refs[0]?.label || t("Quote"),
           editable: true,
           images: x.refs.filter((r) => r.kind === "image").length,
         }));
@@ -149,7 +151,7 @@ export function queueBar(chat: Chat, form: HTMLElement) {
       const version = state.version;
       const row = el("queued-note", ic(ListEnd, 15));
       row.dataset.id = item.id;
-      const preview = btn(null, "Сообщение в очереди", () => edit(item, version), "queue-preview");
+      const preview = btn(null, t("Queued message"), () => edit(item, version), "queue-preview");
       preview.textContent = item.preview;
       preview.disabled = !item.key;
       preview.dataset.tip = item.preview.slice(0, 220);
@@ -158,54 +160,56 @@ export function queueBar(chat: Chat, form: HTMLElement) {
       if (!item.key) return row;
       if (item.steering || item.delivered) {
         preview.disabled = true;
-        row.append(
-          el("queue-receipt", item.delivered ? "Уже в истории" : "Жду подтверждения Codex"),
-        );
+        row.append(el("queue-receipt", item.delivered ? t("In history") : t("Waiting for Codex")));
         if (item.delivered)
           row.append(
-            btn(Trash2, "Удалить копию из очереди", () => change("delete", item, version)),
+            btn(Trash2, t("Remove the copy from the queue"), () => change("delete", item, version)),
           );
         return row;
       }
       if (state.canSteer) {
         const steer = btn(
           CornerDownRight,
-          "Скорректировать",
+          t("Steer"),
           () => change("steer", item, version),
           "queue-steer",
         );
-        steer.append(el("", "Скорректировать", "span"));
+        steer.append(el("", t("Steer"), "span"));
         row.append(steer);
       } else if (chat.writer) {
-        const link = el("queue-steer", ic(ExternalLink, 14) + "<span>В Codex</span>", "a");
+        const link = el(
+          "queue-steer",
+          ic(ExternalLink, 14) + "<span>" + t("In Codex") + "</span>",
+          "a",
+        );
         link.href = "codex://threads/" + (session as string).slice(6);
-        link.ariaLabel = link.dataset.tip = "Скорректировать в открытом чате Codex";
+        link.ariaLabel = link.dataset.tip = t("Steer in the open Codex chat");
         row.append(link);
       } else if (!chat.busy && !working(chat) && !index) {
         row.append(
-          btn(Play, "Отправить сейчас", () =>
+          btn(Play, t("Send now"), () =>
             item.local ? sendFollowup(chat) : startQueued(chat, item),
           ),
         );
       }
-      const trash = btn(Trash2, "Удалить из очереди", () => change("delete", item, version));
-      const more = btn(Ellipsis, "Действия с сообщением", () => {
+      const trash = btn(Trash2, t("Remove from queue"), () => change("delete", item, version));
+      const more = btn(Ellipsis, t("Message actions"), () => {
         const actions = [
           {
-            text: item.editable ? "Редактировать" : "Посмотреть",
+            text: item.editable ? t("Edit") : t("View"),
             icon: Pencil,
             run: () => edit(item, version),
           },
         ];
         if (index)
           actions.push({
-            text: "Переместить выше",
+            text: t("Move up"),
             icon: ArrowUp,
             run: () => change("up", item, version),
           });
         if (index + 1 < items.length)
           actions.push({
-            text: "Переместить ниже",
+            text: t("Move down"),
             icon: ArrowDown,
             run: () => change("down", item, version),
           });
@@ -215,7 +219,7 @@ export function queueBar(chat: Chat, form: HTMLElement) {
       return row;
     });
     if (state.failed && nodes.length)
-      nodes.push(el("queue-warning", "Не удалось обновить очередь"));
+      nodes.push(el("queue-warning", t("Could not update the queue")));
     if (nodes.length) bar.replaceChildren(...nodes);
     bar.classList.toggle("open", !!nodes.length);
     bar.inert = !nodes.length;

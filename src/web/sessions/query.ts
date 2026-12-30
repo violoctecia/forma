@@ -1,3 +1,4 @@
+import { parseAnswer, t } from "../language.ts";
 import type {
   Agent,
   FolderView,
@@ -56,9 +57,11 @@ export async function query<A extends string>(
   });
   if (!res.ok)
     throw Error(
-      res.status === 409 ? "Чат обновился. Проверь последние сообщения." : "Нет связи с историей",
+      res.status === 409
+        ? t("The chat has changed. Check the latest messages.")
+        : t("Could not reach the chat history"),
     );
-  const result = await res.json();
+  const result = parseAnswer(await res.text());
   if (result.error) throw Error(result.error);
   return result;
 }

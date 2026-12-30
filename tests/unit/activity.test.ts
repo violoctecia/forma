@@ -7,6 +7,7 @@ import {
   codexStep,
   codexCommentary,
 } from "../../src/server/sessions/work-log.ts";
+import { russian } from "./russian.ts";
 
 test("Claude public descriptions survive grouping without copying commands", () => {
   const work = beginWork(new Date().toISOString());
@@ -25,8 +26,8 @@ test("Claude public descriptions survive grouping without copying commands", () 
       ["Inspect results", 1],
     ],
   );
-  assert.equal(claudeActivity(bash("Run hidden-command")), "Выполняю команду");
-  assert.equal(claudeActivity(bash("token=hidden")), "Выполняю команду");
+  assert.equal(russian(claudeActivity(bash("Run hidden-command"))), "Выполняю команду");
+  assert.equal(russian(claudeActivity(bash("token=hidden"))), "Выполняю команду");
   assert.doesNotMatch(JSON.stringify(work), /hidden/);
 });
 
@@ -45,11 +46,14 @@ test("Codex uses the public browser title, retains completion, and classifies sh
   assert.equal(work.steps[0].description, title);
   assert.equal(work.steps[0].heading, "Сверил оформление открытого чата T3");
   assert.doesNotMatch(JSON.stringify(work), /hidden/);
-  assert.equal(codexActivity({ ...item, server: "other" }, false), "Работаю с инструментом");
-  const shell = { type: "commandExecution", command: ["sh", "-c", "cd project && npm test"] };
-  assert.equal(codexActivity(shell, false), "Запускаю тесты");
   assert.equal(
-    codexActivity({ ...shell, commandActions: [{ type: "read" }] }, false),
+    russian(codexActivity({ ...item, server: "other" }, false)),
+    "Работаю с инструментом",
+  );
+  const shell = { type: "commandExecution", command: ["sh", "-c", "cd project && npm test"] };
+  assert.equal(russian(codexActivity(shell, false)), "Запускаю тесты");
+  assert.equal(
+    russian(codexActivity({ ...shell, commandActions: [{ type: "read" }] }, false)),
     "Изучаю файлы",
   );
   assert.equal(codexActivity({ ...shell, description: "Check changes" }, false), "Check changes");
@@ -67,9 +71,9 @@ test("Codex heading before the first opaque command applies once and respects co
   assert.equal(codexActivity(cmd, false, work), "Настройка очереди");
   codexStep(work, cmd);
   assert.equal(work.steps[0].description, "Настройка очереди");
-  assert.equal(codexActivity(cmd, false, work), "Выполняю команду");
+  assert.equal(russian(codexActivity(cmd, false, work)), "Выполняю команду");
   codexStep(work, heading);
   codexCommentary(work, "Проверил");
-  assert.equal(codexActivity(cmd, false, work), "Выполняю команду");
+  assert.equal(russian(codexActivity(cmd, false, work)), "Выполняю команду");
   assert.doesNotMatch(JSON.stringify(work), /hidden/);
 });

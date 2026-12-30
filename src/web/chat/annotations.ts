@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { markdown } from "../markdown/markdown.ts";
 import { el, note, btn, feedViewport } from "../ui/ui.ts";
 import { Check, MessageSquare, X } from "../ui/icons.ts";
@@ -202,7 +203,7 @@ export function locate(feed: HTMLElement, ref: Reference) {
 }
 export function quoteTitle(ref: Reference) {
   const text = (ref.text ?? ref.label)!;
-  return ref.annotation ? "«" + text + "»\n" + ref.annotation : text;
+  return ref.annotation ? t("“{text}”", { text }) + "\n" + ref.annotation : text;
 }
 
 function highlight(name: string, ranges: Range[]) {
@@ -233,7 +234,7 @@ export function annotationView(
     clearTimeout(timer);
     clearFocus?.();
     const found = locate(feed, ref);
-    if (!found) return note("Не удалось найти исходный фрагмент", false);
+    if (!found) return note(t("Could not find the original passage"), false);
     reveal(found.ranges[0], true);
     clearFocus = highlight("forma-focus", found.ranges);
     timer = setTimeout(clearFocus, 2200);
@@ -287,7 +288,7 @@ export function annotationView(
       const { answer, ranges } = found;
       const badge = btn(
         MessageSquare,
-        "Комментарий к цитате · " + quoteTitle(ref),
+        t("Comment on quote · {quote}", { quote: quoteTitle(ref) }),
         () => edit(ref, badge.getBoundingClientRect()),
         "annotation-pin",
       );
@@ -319,12 +320,12 @@ export function annotationView(
     }
     const clearEditing = highlight("forma-editing", ranges);
     box.setAttribute("role", "dialog");
-    box.ariaLabel = "Комментарий к выделению";
+    box.ariaLabel = t("Comment on selection");
     const excerpt = el("annotation-excerpt");
     excerpt.textContent = (ref.text ?? ref.label)!;
     const field = el("", "", "textarea");
-    field.placeholder = "Добавить комментарий…";
-    field.ariaLabel = "Комментарий к цитате";
+    field.placeholder = t("Add a comment…");
+    field.ariaLabel = t("Comment on quote");
     field.value = ref.annotation || "";
     field.rows = 2;
     function close() {
@@ -363,8 +364,8 @@ export function annotationView(
       close();
       add({ ...ref, annotation }, focus);
     }
-    const cancel = btn(X, "Отменить комментарий", close);
-    const confirm = btn(Check, "Готово", () => commit(), "comment-confirm", "↵");
+    const cancel = btn(X, t("Cancel comment"), close);
+    const confirm = btn(Check, t("Done"), () => commit(), "comment-confirm", "↵");
     const bar = el("annotation-controls");
     bar.append(field, confirm);
     box.append(excerpt, cancel, bar);
@@ -422,7 +423,12 @@ export function answerText(
     const i = id ? quotes.findIndex((ref) => ref.id === id) : Number(index) - 1;
     const ref = quotes[i];
     if (!ref) return;
-    const link = btn(null, "Цитата " + (i + 1), () => focus(ref), "annotation-link");
+    const link = btn(
+      null,
+      t("Quote {number}", { number: i + 1 }),
+      () => focus(ref),
+      "annotation-link",
+    );
     link.dataset.number = String(i + 1);
     link.dataset.tip = quoteTitle(ref);
     return link;

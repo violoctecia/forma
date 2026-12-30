@@ -16,6 +16,7 @@ import { claudeCatalog, codexSkills, projectFiles } from "./suggestions.ts";
 import { terminalCommand } from "./terminal-server.ts";
 import { isRunning } from "./turn-request.ts";
 import { browse } from "./workspace.ts";
+import { clip, msg } from "../shared/i18n/text.ts";
 
 // An action answers with an object, or with the HTTP status of a refusal.
 type Action = (services: Services, data: Wire) => Promise<object | number> | object | number;
@@ -63,7 +64,7 @@ const actions: Record<string, Action> = {
           .takeOver(data.id)
           .then(
             () => ({ ok: true }),
-            (e: Error) => ({ error: e.message.slice(0, 200) }),
+            (e: Error) => ({ error: clip(e.message, 200) }),
           )
       : 400,
 
@@ -139,7 +140,7 @@ const actions: Record<string, Action> = {
       try {
         await changeQueue(rpc, id, data, owner);
       } catch (e) {
-        return { error: (e as Error).message.slice(0, 240) };
+        return { error: clip((e as Error).message, 240) };
       } finally {
         changing.delete(id);
       }
@@ -173,7 +174,7 @@ export async function sessionAction(
     else res.end(JSON.stringify(result) + "\n");
   } catch {
     if (!res.destroyed)
-      res.write(JSON.stringify({ error: "Не удалось прочитать историю сессии" }) + "\n");
+      res.write(JSON.stringify({ error: msg("Could not read the session history") }) + "\n");
   } finally {
     if (!res.destroyed) res.end();
   }

@@ -1,3 +1,4 @@
+import { locale, t } from "../language.ts";
 import { el, btn, dlg, ic, action, modal } from "../ui/ui.ts";
 import type { Reference } from "../../shared/types.ts";
 import { Download, Plus, ChevronLeft, ChevronRight, ArrowUpRight } from "../ui/icons.ts";
@@ -5,7 +6,7 @@ import { Download, Plus, ChevronLeft, ChevronRight, ArrowUpRight } from "../ui/i
 // The same vector artwork is used for the preview, the inline chip and the exported file.
 const designs = [
   {
-    title: "Зёрнышко",
+    title: t("Seed"),
     from: "#f8e7c9",
     to: "#efce9d",
     ink: "#472918",
@@ -19,7 +20,7 @@ const designs = [
  <path d="m67 81-3 9h5m-11-9-4 9h6" stroke="#502f20" stroke-width="2.7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`,
   },
   {
-    title: "Складка",
+    title: t("Fold"),
     from: "#ed9c76",
     to: "#be5232",
     ink: "#fff7ed",
@@ -32,7 +33,7 @@ const designs = [
  <path fill="#fffdf6" d="m68 91 15-62 9 10z"/>`,
   },
   {
-    title: "Сад",
+    title: t("Garden"),
     from: "#e2ebda",
     to: "#b8cebb",
     ink: "#173d32",
@@ -46,7 +47,7 @@ const designs = [
  <circle cx="49" cy="23" r="6.2" fill="#c56b40"/>`,
   },
   {
-    title: "Сумерки",
+    title: t("Dusk"),
     from: "#4a6170",
     to: "#243644",
     ink: "#eef4fc",
@@ -67,20 +68,20 @@ export function bird(i: number) {
 const num = (i: number) => String(i + 1).padStart(2, "0");
 type Attach = (ref: Reference) => void;
 export function preview(index: number, attach: Attach) {
-  modal("Иконка «Оригами»", "preview");
+  modal(t("Origami icon"), "preview");
   const stage = el("stage"),
     strip = el("strip"),
     foot = el("preview-footer");
-  const prev = btn(ChevronLeft, "Предыдущая", () => pick(index - 1));
-  const next = btn(ChevronRight, "Следующая", () => pick(index + 1));
+  const prev = btn(ChevronLeft, t("Previous option"), () => pick(index - 1));
+  const next = btn(ChevronRight, t("Next option"), () => pick(index + 1));
   const large = el("large");
-  const download = el("action download", ic(Download) + "Скачать SVG", "a");
+  const download = el("action download", ic(Download) + t("Download SVG"), "a");
   const choose = action(
     Plus,
-    "К сообщению",
+    t("Add to message"),
     () => {
       dlg.close();
-      attach({ kind: "art", index, label: "Вариант " + num(index) });
+      attach({ kind: "art", index, label: t("Option {number}", { number: num(index) }) });
     },
     "",
     "primary",
@@ -115,8 +116,8 @@ export function preview(index: number, attach: Attach) {
 export function gallery(attach: Attach) {
   const box = el("gallery");
   designs.forEach((d, i) => {
-    const b = btn(null, "Вариант " + (i + 1), () => preview(i, attach), "art");
-    b.dataset.tip = d.title + " · Открыть";
+    const b = btn(null, t("Option {number}", { number: i + 1 }), () => preview(i, attach), "art");
+    b.dataset.tip = t("{title} · Open", { title: d.title });
     b.style.color = d.ink;
     b.innerHTML = bird(i) + "<small>" + num(i) + "</small>";
     box.append(b);
@@ -124,18 +125,24 @@ export function gallery(attach: Attach) {
   return box;
 }
 
-const days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+// The first of January 2024 was a Monday.
+const days = Array.from({ length: 7 }, (_, i) =>
+  new Date(2024, 0, i + 1).toLocaleDateString(locale, { weekday: "short" }),
+).map((day) => day[0].toUpperCase() + day.slice(1));
 const week = [1210, 1590, 1432, 2034, 1790, 2110, 2320];
 const previous = [1240, 1326, 1376, 1702, 1420, 1612, 1870];
-const fmt = (n: number) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+const fmt = (n: number) => n.toLocaleString(locale);
 const sum = (a: number[]) => a.reduce((n, x) => n + x, 0);
 export const weekTotal = fmt(sum(week)),
-  growth = ((sum(week) / sum(previous) - 1) * 100).toFixed(1).replace(".", ",");
+  growth = (sum(week) / sum(previous) - 1).toLocaleString(locale, {
+    style: "percent",
+    minimumFractionDigits: 1,
+  });
 export function chart() {
   const box = el(
     "chart",
-    `<div class="chart-head"><div><div class="chart-label">Всего посещений</div><strong>${weekTotal}</strong><em>${ic(ArrowUpRight, 14)}${growth} %</em></div></div>
- <div class="plot" tabindex="0" role="slider" aria-label="Посещения по дням недели" aria-valuemin="1" aria-valuemax="7" aria-valuenow="7">
+    `<div class="chart-head"><div><div class="chart-label">${t("Total visits")}</div><strong>${weekTotal}</strong><em>${ic(ArrowUpRight, 14)}${growth}</em></div></div>
+ <div class="plot" tabindex="0" role="slider" aria-label="${t("Visits by day of the week")}" aria-valuemin="1" aria-valuemax="7" aria-valuenow="7">
  <div class="graph"></div><div class="days">${days.map((x) => "<span>" + x + "</span>").join("")}</div>
  </div>`,
   );
@@ -144,19 +151,19 @@ export function chart() {
     plot = box.querySelector<HTMLElement>(".plot")!;
   const compare = action(
     null,
-    "Сравнить",
+    t("Compare"),
     () => {
       const on = compare.ariaPressed !== "true";
       compare.ariaPressed = String(on);
       box.classList.toggle("comparing", on);
-      compare.querySelector("span")!.textContent = on ? "Прошлая неделя" : "Сравнить";
+      compare.querySelector("span")!.textContent = on ? t("Last week") : t("Compare");
       if (focusDay !== null) showDay(focusDay);
     },
     "",
     "compare",
   );
   compare.ariaPressed = "false";
-  compare.setAttribute("aria-label", "Сравнить с прошлой неделей");
+  compare.setAttribute("aria-label", t("Compare with last week"));
   box.querySelector(".chart-head")!.append(compare);
   function curve(data: number[]) {
     let path = "M0 " + mapY(data[0]);
@@ -209,7 +216,9 @@ export function chart() {
       " · <b>" +
       fmt(week[i]) +
       "</b>" +
-      (box.classList.contains("comparing") ? "<small>Было " + fmt(previous[i]) + "</small>" : "");
+      (box.classList.contains("comparing")
+        ? "<small>" + t("Was {count}", { count: fmt(previous[i]) }) + "</small>"
+        : "");
     const mid = Math.max(
       value.offsetWidth / 2,
       Math.min(graph.clientWidth - value.offsetWidth / 2, (graph.clientWidth * i) / 6),
@@ -217,7 +226,7 @@ export function chart() {
     value.style.left = mid + "px";
     value.style.top = (mapY(week[i]) / 140) * graph.clientHeight - 10 + "px";
     plot.ariaValueNow = String(i + 1);
-    plot.ariaValueText = days[i] + ", " + fmt(week[i]) + " посещений";
+    plot.ariaValueText = t("{day}, {count} visits", { day: days[i], count: fmt(week[i]) });
   }
   function at(e: MouseEvent) {
     const r = graph.getBoundingClientRect();

@@ -12,6 +12,7 @@ import { runClaude } from "../../src/server/claude/claude-server.ts";
 import { runCodex } from "../../src/server/codex/codex-turn.ts";
 import type { AnswerStream } from "../../src/server/sessions/turn-stream.ts";
 import type { Frame, Wire } from "../../src/shared/types.ts";
+import { russian } from "./russian.ts";
 
 test("Permissions expire on disconnect and never cross streams", async () => {
   const a = new EventEmitter(),
@@ -124,7 +125,7 @@ test(
         events: Wire[] = [];
       res.write = (raw: string) => events.push(JSON.parse(raw));
       await runCodex(root, randomUUID(), text, res, { native: { uid: randomUUID(), cwd: root } });
-      assert.equal(events.at(-1).text, expected);
+      assert.equal(russian(events.at(-1).text), expected);
     }
     for (const agent of ["Codex", "Claude"])
       for (const allow of [false, true]) {
@@ -208,10 +209,10 @@ test("Subscription limits keep zero usage, skip unknown windows and merge concur
 });
 
 test("Login and limits are named only when they stopped the answer", () => {
-  assert.match(claudeTrouble(401)!, /входа/);
-  assert.match(claudeTrouble(undefined, "authentication_failed")!, /входа/);
-  assert.match(claudeTrouble(429, "rate_limit")!, /Лимит/);
-  assert.match(claudeTrouble(null, "rate_limit")!, /Лимит/);
+  assert.match(russian(claudeTrouble(401)!), /входа/);
+  assert.match(russian(claudeTrouble(undefined, "authentication_failed")!), /входа/);
+  assert.match(russian(claudeTrouble(429, "rate_limit")!), /Лимит/);
+  assert.match(russian(claudeTrouble(null, "rate_limit")!), /Лимит/);
   // Claude Code also calls a refusal an authentication failure. Login would not help.
   for (const args of [
     [],

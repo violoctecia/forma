@@ -2,6 +2,7 @@ import { basename } from "node:path";
 import { readdir } from "node:fs/promises";
 import type { Wire } from "../../shared/types.ts";
 import type { Rpc } from "./codex-spare.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 const idPart = "[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}";
 const additional = new RegExp("(?:^|-)(" + idPart + ")_" + idPart + "\\.jsonl$", "i");
@@ -59,7 +60,7 @@ export async function* codexTurns(rpc: Rpc, threadId: string): AsyncGenerator<Wi
   const visited = new Set<string | undefined>();
   let cursor: string | undefined;
   do {
-    if (visited.has(cursor)) throw Error("Codex повторил страницу истории");
+    if (visited.has(cursor)) throw Error(msg("Codex repeated a page of the history"));
     visited.add(cursor);
     const page: Wire = await rpc("thread/turns/list", {
       threadId,

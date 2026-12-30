@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { ChevronDown, SquareTerminal, Layers } from "../ui/icons.ts";
 import { btn, el, ic, note } from "../ui/ui.ts";
 import { query } from "../sessions/query.ts";
@@ -42,12 +43,12 @@ export function sessionNotice(chat: Chat, form: HTMLElement) {
   function caption() {
     take.disabled = closing;
     take.textContent = closing
-      ? "Закрываю…"
+      ? t("Closing…")
       : waiting
-        ? "Жду конца ответа · Отменить"
+        ? t("Waiting for the answer · Cancel")
         : previous.busy
-          ? "Продолжить, когда ответит"
-          : "Закрыть и продолжить";
+          ? t("Continue after the answer")
+          : t("Close and continue");
     take.ariaLabel = take.textContent;
   }
   async function takeOver() {
@@ -79,27 +80,34 @@ export function sessionNotice(chat: Chat, form: HTMLElement) {
     if (!owner) return;
 
     const title = background
-      ? "Claude Code работает в фоне"
+      ? t("Claude Code is running in the background")
       : busy
-        ? "Claude Code отвечает в терминале"
-        : "Чат открыт в терминале";
+        ? t("Claude Code is answering in the terminal")
+        : t("The chat is open in the terminal");
     label.replaceChildren(
       el("session-icon", ic(background ? Layers : SquareTerminal, 15), "span"),
       title,
     );
-    help.textContent = background ? "Как продолжить?" : "Продолжить здесь";
+    help.textContent = background ? t("How to continue?") : t("Continue here");
     summary.ariaLabel = title + ". " + help.textContent;
-    if (background)
+    if (background) {
+      // The command stands in the middle of the sentence, in its own element.
+      const [before, after] = t(
+        "Open the background Claude Code session and type {command}. The chat history will be kept.",
+      ).split("{command}");
       return description.replaceChildren(
-        busy ? "Дождись завершения работы. " : "",
-        "Открой фоновую сессию Claude Code и введи ",
+        busy ? t("Wait for the work to finish.") + " " : "",
+        before,
         el("", "/stop", "code"),
-        ". История чата сохранится.",
+        after,
       );
+    }
     // Keep the button mounted, or it would lose focus when the answer ends.
     if (!take.isConnected)
       description.replaceChildren(
-        "Claude Code в терминале закроется, история сохранится. Недописанный там текст пропадёт.",
+        t(
+          "Claude Code in the terminal will close and the history will be kept. Unsent text there will be lost.",
+        ),
         take,
       );
     if (waiting && !busy) return void takeOver();

@@ -5,6 +5,7 @@ import { basename, dirname, isAbsolute, join, parse } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Workspace, Wire } from "../shared/types.ts";
 import { projectKey, validProject } from "./sessions/folders.ts";
+import { msg } from "../shared/i18n/text.ts";
 
 // What the person arranged in Forma itself: folders opened as projects, and the
 // chats and projects they put away. The agents' own data is never touched.
@@ -101,29 +102,29 @@ function refuse(error: NodeJS.ErrnoException): never {
   throw Error(
     (
       {
-        ENOENT: "Такой папки нет",
-        ENOTDIR: "Это не папка",
-        EEXIST: "Такая папка уже есть",
-        EACCES: "Нет доступа к этой папке",
-        EPERM: "Нет доступа к этой папке",
-        EROFS: "Здесь нельзя создать папку",
+        ENOENT: msg("There is no such folder"),
+        ENOTDIR: msg("This is not a folder"),
+        EEXIST: msg("This folder already exists"),
+        EACCES: msg("No access to this folder"),
+        EPERM: msg("No access to this folder"),
+        EROFS: msg("You can't create a folder here"),
       } as Record<string, string>
-    )[error.code!] || "Не удалось открыть папку",
+    )[error.code!] || msg("Could not open the folder"),
   );
 }
 function folderName(name: unknown): string {
   const clean = typeof name === "string" ? name.trim() : "";
   if (!clean || clean.startsWith(".") || /[/:\0]/.test(clean) || Buffer.byteLength(clean) > 255)
-    throw Error("Такое имя папки не подойдёт");
+    throw Error(msg("This folder name won't work"));
   return clean;
 }
 async function locate(path: unknown): Promise<string> {
   if (typeof path !== "string" || path.length > 4096 || path.includes("\0"))
-    throw Error("Такой папки нет");
+    throw Error(msg("There is no such folder"));
   const full = path === "~" || path.startsWith("~/") ? join(homedir(), path.slice(1)) : path;
-  if (!isAbsolute(full)) throw Error("Нужен полный путь к папке");
+  if (!isAbsolute(full)) throw Error(msg("Enter the full path to the folder"));
   const real = await realpath(full).catch(refuse);
-  if (!validProject(real)) throw Error("Это не папка");
+  if (!validProject(real)) throw Error(msg("This is not a folder"));
   return real;
 }
 
@@ -153,12 +154,16 @@ export async function browse(path: unknown): Promise<Listing> {
   const home = homedir(),
     up: Listing["up"] = [];
   for (let at = cwd; ; at = dirname(at)) {
-    up.unshift({ path: at, name: at === home ? "Домашняя папка" : basename(at) || "Компьютер" });
+    up.unshift({
+      path: at,
+      name: at === home ? msg("Home folder") : basename(at) || msg("Computer"),
+    });
     if (at === home || at === parse(at).root) break;
   }
   return {
     path: cwd,
     up,
+    // The Russian order suits both languages: Latin names go as they do in English.
     names: names
       .filter((name) => name !== null)
       .sort((a, b) => a.localeCompare(b, "ru", { numeric: true, sensitivity: "base" })),

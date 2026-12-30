@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { connection } from "../sessions/connection.ts";
 
 // Unknown until the first check, and again before a retry.
@@ -13,15 +14,15 @@ export function status(ok = connected) {
   const names = [ok && "Codex", connection.claude && "Claude"].filter(Boolean);
   // The rings next to it name the providers. Only speak up when one is missing.
   node.textContent = !names.length
-    ? "Нет связи"
+    ? t("No connection")
     : names.length > 1
       ? ""
       : ok
-        ? "Нет Claude"
-        : "Нет Codex";
+        ? t("No Claude")
+        : t("No Codex");
   node.dataset.tip =
-    (ok ? "Codex через ChatGPT" : "Codex не подключён") +
+    (ok ? t("Codex via ChatGPT") : t("Codex isn't connected")) +
     " · " +
-    (connection.claude ? "Claude Code через Claude.ai" : "Claude Code не подключён");
+    (connection.claude ? t("Claude Code via Claude.ai") : t("Claude Code isn't connected"));
   node.classList.toggle("connected", names.length > 0);
 }

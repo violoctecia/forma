@@ -16,6 +16,7 @@ import { sentence } from "../../src/web/voice/voice-engine.ts";
 import { voiceDraft } from "../../src/web/voice/voice-draft.ts";
 import { fieldHistory } from "../../src/web/voice/voice-undo.ts";
 import type { CodexChild } from "../../src/server/codex/codex-spare.ts";
+import { says } from "./russian.ts";
 
 const temp = async (t: TestContext) => {
   const dir = await mkdtemp(join(tmpdir(), "forma-files-"));
@@ -51,9 +52,12 @@ test("a PDF is stored privately and listed the way Codex Desktop does", async (t
   );
   await assert.rejects(
     savePdfs(dir, [{ name: "a.pdf", data: Buffer.from("<html>").toString("base64") }], ""),
-    /не PDF/,
+    says(/не PDF/),
   );
-  await assert.rejects(savePdfs(dir, Array(7).fill({ name: "a.pdf", data: pdf }), ""), /до 6/);
+  await assert.rejects(
+    savePdfs(dir, Array(7).fill({ name: "a.pdf", data: pdf }), ""),
+    says(/до 6/),
+  );
 });
 
 test("a video is streamed to the chat's folder and only named in the turn", async (t) => {
@@ -82,10 +86,13 @@ test("a video is streamed to the chat's folder and only named in the turn", asyn
   assert.deepEqual(await saveVideo(chat, "../Запись экрана — 10.25.36.MOV", pieces(mov)), saved);
 
   const count = (await readdir(chat)).length;
-  await assert.rejects(saveVideo(chat, "a.mov", pieces(Buffer.from("<html><body>"))), /не видео/);
-  await assert.rejects(saveVideo(chat, "a.mov", pieces(Buffer.from("abc"))), /не видео/);
-  await assert.rejects(saveVideo(chat, "a.sh", pieces(mov)), /не видео/);
-  await assert.rejects(saveVideo(chat, "a.mov", pieces(mov), 1000), /500 МБ/);
+  await assert.rejects(
+    saveVideo(chat, "a.mov", pieces(Buffer.from("<html><body>"))),
+    says(/не видео/),
+  );
+  await assert.rejects(saveVideo(chat, "a.mov", pieces(Buffer.from("abc"))), says(/не видео/));
+  await assert.rejects(saveVideo(chat, "a.sh", pieces(mov)), says(/не видео/));
+  await assert.rejects(saveVideo(chat, "a.mov", pieces(mov), 1000), says(/500 МБ/));
   await assert.rejects(
     saveVideo(
       chat,
@@ -99,8 +106,11 @@ test("a video is streamed to the chat's folder and only named in the turn", asyn
   );
   assert.equal((await readdir(chat)).length, count, "A failed upload left something behind");
   // Another chat's file or an invented path is not accepted.
-  await assert.rejects(savePdfs(other, [saved], ""), /заново/);
-  await assert.rejects(savePdfs(chat, [{ name: "a.mov", stored: "../../etc" }], ""), /заново/);
+  await assert.rejects(savePdfs(other, [saved], ""), says(/заново/));
+  await assert.rejects(
+    savePdfs(chat, [{ name: "a.mov", stored: "../../etc" }], ""),
+    says(/заново/),
+  );
   await touchPdfs(chat, new Date(0));
   assert.equal(await prunePdfs(dir), 1);
 });
@@ -237,9 +247,9 @@ test("the voice model is downloaded once, checked and kept", async (t) => {
   });
   assert.deepEqual(await voice({ check: true }), { ready: false });
   assert.equal(calls, 0, "Checking never downloads");
-  await assert.rejects(voice({ download: true }), /с ошибкой/);
+  await assert.rejects(voice({ download: true }), says(/с ошибкой/));
   down = true;
-  await assert.rejects(voice({ download: true }), /интернет/);
+  await assert.rejects(voice({ download: true }), says(/интернет/));
   assert.deepEqual(await voice({ check: true }), { ready: false });
   down = false;
   body = good;
@@ -255,8 +265,8 @@ test("the voice model is downloaded once, checked and kept", async (t) => {
   await writeFile(join(dir, "speech.gz"), Buffer.alloc(good.length));
   assert.deepEqual(await voice({ file: "speech" }), good);
   assert.equal(calls, 2);
-  await assert.rejects(voice({ file: "../../etc/passwd" }), /Неизвестный/);
-  await assert.rejects(voice({ file: "constructor" }), /Неизвестный/);
+  await assert.rejects(voice({ file: "../../etc/passwd" }), says(/Неизвестный/));
+  await assert.rejects(voice({ file: "constructor" }), says(/Неизвестный/));
 });
 
 test("recognized words become one line", () => {

@@ -1,4 +1,5 @@
 // Hands queued messages to a Claude process that only waits for its background task.
+import { parseAnswer, t } from "../language.ts";
 import { accessMode } from "../composer/access.ts";
 import { followups } from "./queue-client.ts";
 import { imagePayload, filePayload } from "../composer/attachments.ts";
@@ -19,8 +20,9 @@ export async function offerNext(chat: Chat): Promise<void> {
   const [entry] = followups(chat);
   if (!owner || !entry || offering.has(chat)) return;
   if (entry.mode !== owner.mode || entry.mode !== accessMode(chat))
-    return note("Права изменились. Сообщение осталось в очереди.", false);
-  if (entry.text.trim() === "/compact") return note("Сжатие начнётся после фоновой задачи.", false);
+    return note(t("Permissions changed. The message is still queued."), false);
+  if (entry.text.trim() === "/compact")
+    return note(t("Compaction will start after the background task."), false);
   const task = (async () => {
     try {
       const text = await message(entry.text, entry.refs);
@@ -47,13 +49,13 @@ export async function offerNext(chat: Chat): Promise<void> {
         }),
         signal: AbortSignal.timeout(15000),
       });
-      if (!response.ok || (await response.json()).accepted !== entry.id) {
+      if (!response.ok || parseAnswer(await response.text()).accepted !== entry.id) {
         if (idleClaude.get(chat) === owner)
-          note("Claude не принял сообщение. Оно осталось в очереди.", false);
+          note(t("Claude did not accept the message. It is still queued."), false);
       }
     } catch {
       if (followups(chat).some((e) => e.id === entry.id))
-        note("Нет подтверждения от Claude. Проверь историю перед повтором.", false);
+        note(t("No confirmation from Claude. Check the history before trying again."), false);
     }
   })();
   offering.set(chat, task);

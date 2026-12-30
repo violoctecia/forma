@@ -1,8 +1,8 @@
 import type { Page } from "playwright-core";
 import assert from "node:assert/strict";
 export default async (p: Page) => {
-  const button = p.getByRole("button", { name: "Оформление" });
-  const panel = p.locator(".appearance-popup");
+  const button = p.getByRole("button", { name: "Настройки", exact: true });
+  const panel = p.locator("dialog.settings");
   const choose = (name: string) => p.getByRole("radio", { name, exact: true }).click();
   const colors = () =>
     p.evaluate(() =>
@@ -128,7 +128,7 @@ export default async (p: Page) => {
   await choose("Графит");
   await choose("Светлая");
   assert.deepEqual(await colors(), original);
-  await p.mouse.click(500, 70);
+  await p.mouse.click(590, 20);
   assert.equal(await panel.isVisible(), false);
   await p.waitForTimeout(150);
   await p.evaluate(() => {

@@ -1,100 +1,12 @@
+import { t } from "./language.ts";
 import { note } from "./ui/ui.ts";
-import type { Chat, Store, TurnInfo } from "./types.ts";
+import { samples } from "./demo-chats.ts";
+import type { Chat, Store } from "./types.ts";
 
-// Sample answers have their own provenance. The composer can change independently.
-const opus: TurnInfo = { agent: "Claude", model: "Claude Opus 4.6", effort: "Высокий" };
-const sonnet: TurnInfo = {
-  agent: "Claude",
-  model: "Claude Sonnet 4.6",
-  effort: "Средний",
-};
-const gpt: TurnInfo = { agent: "Codex", model: "GPT-5.4", effort: "Средний" };
-type Sample = [
-  id: string,
-  title: string,
-  project: string,
-  info: TurnInfo,
-  question: string,
-  answer: string,
-];
-const initial: Sample[] = [
-  [
-    "brand",
-    "Айдентика «Оригами»",
-    "Оригами",
-    opus,
-    "Сделай несколько вариантов иконки для «Оригами». Хочу что-то простое и узнаваемое.",
-    "Набросал четыре варианта. У каждого свой силуэт, чтобы птицу можно было узнать даже на маленькой иконке.",
-  ],
-  [
-    "visits",
-    "Статистика посещений",
-    "Оригами",
-    gpt,
-    "Как изменилась посещаемость за последнюю неделю? Покажи по дням.",
-    "За неделю было 12 486 посещений. Это на 18,4 % больше, чем за предыдущие семь дней.",
-  ],
-  [
-    "paper",
-    "Наборы бумаги",
-    "Оригами",
-    { ...gpt, effort: "Низкий" },
-    "Как назовём два варианта?",
-    "«Утренний туман» и «Красный клён». В магазине я бы показал оба набора на белом фоне.",
-  ],
-  [
-    "order",
-    "Форма заказа",
-    "Оригами",
-    sonnet,
-    "Что проверить перед запуском?",
-    "Для начала проверим обязательные поля и один тестовый заказ. Затем сверим доставку, сумму и письмо.",
-  ],
-  [
-    "delivery",
-    "Расходы на доставку",
-    "Оригами",
-    gpt,
-    "Как сравнить расходы?",
-    "Предлагаю посмотреть стоимость одной посылки и отдельно стоимость доставленного заказа.",
-  ],
-  [
-    "ui",
-    "Новый стартовый экран",
-    "Orbit",
-    sonnet,
-    "Что вынесем на главный экран?",
-    "План на сегодня, календарь и последние заметки. Остальное оставим в навигации.",
-  ],
-  [
-    "api",
-    "Документация API",
-    "Orbit",
-    gpt,
-    "С чего начнём?",
-    "Соберём короткий сценарий от авторизации до получения первого ответа.",
-  ],
-  [
-    "db",
-    "Сравнение баз данных",
-    "Инфраструктура",
-    { ...gpt, effort: "Высокий" },
-    "Как сравнить две базы?",
-    "На одинаковых запросах измерим время до первой строки, пропускную способность и расход памяти.",
-  ],
-  [
-    "deploy",
-    "Сборка и деплой",
-    "Инфраструктура",
-    opus,
-    "Что можно ускорить?",
-    "Посмотрим на длительность установки зависимостей и сравним две сборки с холодным и прогретым кешем.",
-  ],
-];
 const demo = new URLSearchParams(location.search).get("demo") === "1";
 const key = demo ? "forma.samples.v1" : "forma.demo.v1";
 export const st: Store = JSON.parse(localStorage.getItem(key) || "null") || {
-  chats: initial.map(([id, title, project, info, q, a]) => ({
+  chats: samples.map(([id, title, project, info, q, a]) => ({
     id,
     title,
     project,
@@ -107,7 +19,7 @@ export const st: Store = JSON.parse(localStorage.getItem(key) || "null") || {
   light: true,
 };
 // Also restore the original attribution in already saved demo chats.
-for (const [id, , , info, , answer] of initial) {
+for (const [id, , , info, , answer] of samples) {
   const chat = st.chats.find((c) => c.id === id);
   if (chat?.a === answer) chat.answerInfo ??= info;
 }
@@ -244,7 +156,7 @@ function persist() {
     localStorage.setItem(key, JSON.stringify({ ...st, chats: [...merged.values()] }));
     previous = next;
   } catch {
-    note("В браузере не осталось места для черновика", false);
+    note(t("The browser has no room left for the draft"), false);
   }
 }
 export function save() {

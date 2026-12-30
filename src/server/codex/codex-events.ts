@@ -22,9 +22,11 @@ import {
   codexNotice,
   finishWork,
   takeProposal,
+  publicText,
 } from "../sessions/work-log.ts";
 import { codexFailure, mergeCodexLimits, tokenUsage } from "./codex-options.ts";
 import type { CodexTurn } from "./codex-requests.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 interface Options {
   turn: CodexTurn;
@@ -83,7 +85,11 @@ export function codexEvents({ turn, event, reportStep, usage: before, onUserMess
   function handle(method: string, p: Wire) {
     const { work, turnId } = turn;
     if (method === "mcpServer/startupStatus/updated" && p.status === "failed") {
-      event({ notice: "Codex · MCP " + p.name + " недоступен. Проверь подключение и вход." });
+      event({
+        notice: msg("Codex · MCP {name} is unavailable. Check the connection and sign-in.", {
+          name: p.name,
+        }),
+      });
       return;
     }
     if (method === "warning" || method === "guardianWarning") {
@@ -97,8 +103,14 @@ export function codexEvents({ turn, event, reportStep, usage: before, onUserMess
       return;
     }
     if (method === "item/autoApprovalReview/completed" && p.review?.status === "denied") {
-      const reason = p.review.rationale?.trim();
-      codexNotice(work, "Codex отклонил действие" + (reason ? ". " + reason : ""), true);
+      const reason = publicText(p.review.rationale ?? "");
+      codexNotice(
+        work,
+        reason
+          ? msg("Codex declined the action. {reason}", { reason })
+          : msg("Codex declined the action"),
+        true,
+      );
       progress();
       return;
     }
@@ -107,15 +119,19 @@ export function codexEvents({ turn, event, reportStep, usage: before, onUserMess
         retrying = true;
         const attempt = p.error?.message?.match(/(\d+)\s*\/\s*(\d+)/);
         event({
-          activity:
-            "Codex повторяет запрос" + (attempt ? " · " + attempt[1] + " из " + attempt[2] : ""),
+          activity: attempt
+            ? msg("Codex is retrying the request · {attempt} of {total}", {
+                attempt: attempt[1],
+                total: attempt[2],
+              })
+            : msg("Codex is retrying the request"),
         });
       } else terminalError = p.error;
       return;
     }
     if (retrying && (method.startsWith("item/") || method === "turn/plan/updated")) {
       retrying = false;
-      event({ activity: "Продолжаю работу" });
+      event({ activity: msg("Continuing") });
     }
     if (method === "turn/plan/updated") {
       updatePlan(work, p.plan);
@@ -124,7 +140,7 @@ export function codexEvents({ turn, event, reportStep, usage: before, onUserMess
     if (method === "thread/compacted") {
       endCompaction(work, undefined, "completed", latestUsage?.used);
       progress();
-      event({ activity: "Продолжаю работу" });
+      event({ activity: msg("Continuing") });
     }
     if (method === "thread/settings/updated" && p.threadSettings) {
       const { model, effort, serviceTier } = p.threadSettings;
@@ -143,8 +159,8 @@ export function codexEvents({ turn, event, reportStep, usage: before, onUserMess
       if (key && !pendingOutput.has(p.itemId)) {
         const step = {
           kind: "command",
-          text: "Выполняю команду",
-          details: [{ key, label: "Вывод команды" }],
+          text: msg("Running a command"),
+          details: [{ key, label: msg("Command output") }],
         };
         pendingOutput.set(p.itemId, step);
         work.steps.push(step);
@@ -247,7 +263,7 @@ export function codexEvents({ turn, event, reportStep, usage: before, onUserMess
       if (p.item.phase === "commentary") {
         delete work.beforeAnswer;
         lastItem = undefined;
-        event({ text: "", activity: "Думаю" });
+        event({ text: "", activity: msg("Thinking") });
       }
     }
     if (method === "item/completed" && p.item.type === "exitedReviewMode" && p.item.review) {
@@ -275,7 +291,7 @@ export function codexEvents({ turn, event, reportStep, usage: before, onUserMess
       }
     }
     details.close();
-    for (const step of pendingOutput.values()) step.text = "Вывод команды";
+    for (const step of pendingOutput.values()) step.text = msg("Command output");
     settleCodexWork(work, result.status, latestUsage?.used);
     if (work.steps.length) progress();
     const answer = result.items?.findLast(
@@ -290,13 +306,13 @@ export function codexEvents({ turn, event, reportStep, usage: before, onUserMess
     const assistantText = review || answer?.text || messages.get(lastItem!);
     const proposed = takeProposal(work, assistantText);
     const final =
-      assistantText || proposed?.text || (command === "/review" ? "Проверка завершена." : "");
+      assistantText || proposed?.text || (command === "/review" ? msg("Review complete.") : "");
     if (proposed)
       event({ item: proposed.id, turnId: result.id, proposal: true, text: proposed.text });
     const workOnly = !final && work.steps.some((step) => visibleWork.includes(step.kind));
     if (result.status === "completed" && (final || workOnly))
       return {
-        text: final || (command === "/compact" ? "Контекст сжат." : ""),
+        text: final || (command === "/compact" ? msg("Context compacted.") : ""),
         workOnly,
         work: finishWork(work, new Date().toISOString(), result.durationMs) ?? turnWork(result),
         item: answer?.id || proposed?.id || lastItem,
@@ -306,7 +322,7 @@ export function codexEvents({ turn, event, reportStep, usage: before, onUserMess
     return Error(
       codexFailure(result.error, activeLimits) ||
         codexFailure(terminalError, activeLimits) ||
-        (result.status === "interrupted" ? "Ответ остановлен" : "Codex не вернул текст"),
+        (result.status === "interrupted" ? msg("Answer stopped") : msg("Codex returned no text")),
     );
   }
   return {
@@ -316,7 +332,7 @@ export function codexEvents({ turn, event, reportStep, usage: before, onUserMess
     complete,
     startCompaction() {
       startCompaction(turn.work, undefined, latestUsage?.used);
-      event({ activity: "Сжимаю контекст", liveSteps: turn.work.steps });
+      event({ activity: msg("Compacting context"), liveSteps: turn.work.steps });
     },
     close: () => details.close(),
     // The next answer of the same connection: the queue has moved on.

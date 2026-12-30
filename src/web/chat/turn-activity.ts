@@ -1,4 +1,5 @@
 // The line and steps under the last message while an agent works.
+import { t } from "../language.ts";
 import { standalone } from "../../shared/codex-progress.ts";
 import { activityIcon, timeline, turnMeter } from "./work-history.ts";
 import { el } from "../ui/ui.ts";
@@ -22,7 +23,8 @@ export function turnActivity(c: Chat, feed: HTMLElement, tasks: ReturnType<typeo
     const running = working(c) && (!c.queueing || !!c.models?.at(-1)?.pending);
     const active = !backgroundOnly(c) && (running || (c.busy && !c.syncError));
     const nextSteps = (active && c.liveSteps) as Step[] | undefined;
-    const label = active && (c.activity === "" ? "Пишу ответ" : (c.activity ?? "Думаю"));
+    const label =
+      active && (c.activity === "" ? t("Writing the answer") : (c.activity ?? t("Thinking")));
     const tail = (nextSteps?.length && nextSteps.at(-1)) as Step | undefined;
     const compacting = tail?.kind === "compact" && tail.status === "running";
     const merged = tail && !standalone(tail);

@@ -1,8 +1,9 @@
+import { t } from "../language.ts";
 import { btn } from "../ui/ui.ts";
 
 // A single, quiet resident of the shared sidebar. All motion stays local.
 export function perch(host: HTMLElement) {
-  const bird = btn(null, "Угостить птицу", null, "origami");
+  const bird = btn(null, t("Feed the bird"), null, "origami");
   bird.innerHTML = `<svg viewBox="0 0 128 76" aria-hidden="true">
  <defs>
   <linearGradient id="wing" x2=".6" y2="1"><stop stop-color="#d18957"/><stop offset="1" stop-color="#94462a"/></linearGradient>

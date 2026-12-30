@@ -25,6 +25,7 @@ import { realpathSync } from "node:fs";
 import type { Frame, Message, Wire } from "../../shared/types.ts";
 import type { Rpc } from "../codex/codex-spare.ts";
 import type { Timeline } from "./journal.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 export const rolloutKey = (path: string) => digest(realpathSync(path));
 
@@ -169,7 +170,7 @@ export function codexRecord(state: Timeline, r: Wire) {
       ) {
         state.work.steps.push({
           kind: "notice",
-          text: status === "failed" ? "Codex завершил работу с ошибкой" : "Ответ остановлен",
+          text: status === "failed" ? msg("Codex finished with an error") : msg("Answer stopped"),
           failed: status === "failed",
           count: 1,
         });
@@ -249,7 +250,7 @@ export function codexRecord(state: Timeline, r: Wire) {
     const user = item.type === "UserMessage";
     const text =
       blocks(item.content) ||
-      (user && item.content?.some((i: Wire) => /image/i.test(i.type)) ? "Изображение" : "");
+      (user && item.content?.some((i: Wire) => /image/i.test(i.type)) ? msg("Image") : "");
     const row: Message = {
       role: user ? "user" : "assistant",
       text,

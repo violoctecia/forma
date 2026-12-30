@@ -1,10 +1,11 @@
+import { t } from "../language.ts";
 import { api, chatId, focusChat, layoutChanged, paneFor, show } from "../layout/dock.ts";
 import { live } from "../sessions/query.ts";
-import { draft, get, projectArchived, projectKey, projects, save, st } from "../state.ts";
+import { get, projectArchived, projectKey, projects, save, st } from "../state.ts";
 import type { Chat } from "../types.ts";
 import { $, note } from "../ui/ui.ts";
 import { chatsAndProjects, setArchived } from "./archive.ts";
-import { compact, renderNav, sections, type Row } from "./chat-list.ts";
+import { compact, renderNav, rowLabel, sections, type Row } from "./chat-list.ts";
 import { pickProject } from "./project-picker.ts";
 
 // What can be done with a chat or a project from the sidebar.
@@ -22,7 +23,7 @@ export function create(project?: string) {
   if (!project) return openProject();
   const c: Chat = {
     id,
-    title: "Новый чат",
+    title: t("New chat"),
     model: current?.model || "Codex",
     project,
   };
@@ -39,12 +40,14 @@ export function rename(c: Chat, title: string) {
   c.title = title;
   paneFor(c.id)?.api.setTitle(title);
   layoutChanged();
-  document.getElementById("q" + c.id)?.setAttribute("aria-label", "Сообщение · " + title);
+  document
+    .getElementById("q" + c.id)
+    ?.setAttribute("aria-label", t("Message · {title}", { title }));
   // A blur can be the start of a click on another row. Keep that target mounted.
   const row = nav.querySelector<Row>('[data-id="' + c.id + '"]');
   if (row) {
     row.querySelector(".row-title")!.textContent = title;
-    row.ariaLabel = title + (draft(c) ? " · Черновик" : "");
+    row.ariaLabel = rowLabel(c);
   }
   save();
 }
@@ -71,7 +74,7 @@ export function restore(c: Chat) {
 }
 export function archive(c: Chat) {
   putAway(chatsAndProjects([c], []), true);
-  note("Чат в архиве Forma", () => restore(c));
+  note(t("Chat archived"), () => restore(c));
 }
 export function restoreProject(p: string) {
   st.closed[p] = false;
@@ -81,10 +84,10 @@ export function restoreProject(p: string) {
 // Its chats leave with it. Those put away one by one stay away on return.
 export function archiveProject(p: string) {
   putAway(chatsAndProjects([], [p]), true);
-  note("Проект «" + p + "» в архиве", () => restoreProject(p));
+  note(t("Project “{name}” archived", { name: p }), () => restoreProject(p));
 }
 export function openProject() {
-  if (!live) return note("В демо нет доступа к папкам", false);
+  if (!live) return note(t("Folders are not available in the demo"), false);
   const current = get(chatId(api.activePanel));
   pickProject(projectKey(current?.project), (project) => {
     // Its old chats, if there are any, are one click away in the sidebar.

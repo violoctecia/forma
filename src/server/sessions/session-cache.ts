@@ -7,6 +7,7 @@ import { question } from "../../shared/reply-format.ts";
 import { fold, visible } from "../../shared/search-text.ts";
 import type { Agent } from "../../shared/types.ts";
 import type { ScanState } from "./journal.ts";
+import { isMsg } from "../../shared/i18n/text.ts";
 
 // The columns of a statement are known from its text.
 interface Rows<T> {
@@ -14,7 +15,7 @@ interface Rows<T> {
 }
 type CacheMeta = { stamp: string; title: string; cwd: string; rev: string };
 
-export const indexVersion: (agent: Agent) => string = () => "v29";
+export const indexVersion: (agent: Agent) => string = () => "v30";
 
 export type SessionCache = ReturnType<typeof sessionCache>;
 
@@ -53,7 +54,8 @@ export function sessionCache(directory: string) {
       for (const [n, m] of state.messages.entries()) {
         // Search what the chat shows, without the quote envelope.
         const text = visible(m.role === "user" ? question(m.text || "").text : m.text);
-        if (text) remember.run(id, n, m.id ?? null, text, fold(text));
+        // A marked text only stands for a picture.
+        if (text && !isMsg(text)) remember.run(id, n, m.id ?? null, text, fold(text));
       }
       db.exec("COMMIT");
     } catch (error) {

@@ -179,6 +179,7 @@ export default async (p: Page) => {
 
   await reset();
   await L("footer button").last().click();
+  await p.keyboard.press("Escape");
   await p.keyboard.press("Meta+k");
   await L("dialog input").fill("сравнение баз данных");
   await L("dialog input").press("Enter");

@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { matchesAll, searchWords } from "../../shared/search-text.ts";
 import type { SearchHit } from "../../shared/types.ts";
 import { reveal } from "../chat/feed-scroll.ts";
@@ -18,24 +19,24 @@ import { action, btn, dlg, el, ic, logo, modal } from "../ui/ui.ts";
 import { localHit, marked, searchIndex } from "./search-hits.ts";
 
 export function search() {
-  modal("Поиск чатов", "search");
+  modal(t("Search chats"), "search");
   const input = document.createElement("input");
-  input.placeholder = "Найти чат или сообщение";
-  input.ariaLabel = "Найти чат или сообщение";
+  input.placeholder = t("Find a chat or message");
+  input.ariaLabel = t("Find a chat or message");
   const wrap = el("search-field", ic(Search, 19));
   wrap.append(input);
   let archived = false;
   if (st.archived.length || st.archivedProjects.length) {
     const toggle = btn(
       Archive,
-      "Архив",
+      t("Archived"),
       () => {
         archived = !archived;
         toggle.setAttribute("aria-pressed", String(archived));
-        input.placeholder = archived ? "Найти в архиве" : "Найти чат или сообщение";
+        input.placeholder = archived ? t("Search the archive") : t("Find a chat or message");
         help.querySelector("span:last-of-type")!.textContent = archived
-          ? "Вернуть и открыть"
-          : "Открыть";
+          ? t("Restore and open")
+          : t("Open");
         results();
         input.focus();
       },
@@ -51,9 +52,14 @@ export function search() {
     "search-help",
     ic(ArrowUp, 13) +
       ic(ArrowDown, 13) +
-      "<span>Выбрать</span>" +
+      "<span>" +
+      t("Select") +
+      "</span>" +
       ic(CornerDownLeft, 14) +
-      "<span>Открыть</span><kbd>Esc</kbd>Закрыть",
+      "<span>" +
+      t("Open") +
+      "</span><kbd>Esc</kbd>" +
+      t("Close"),
   );
   dlg.append(wrap, list, help);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -71,7 +77,7 @@ export function search() {
             dlg.close();
             restoreProject(p);
           },
-          "Проект",
+          t("Project"),
         );
         picker.add(item);
       }
@@ -101,7 +107,7 @@ export function search() {
       picker.add(item);
     }
     if (!list.children.length) {
-      list.textContent = "По этому запросу ничего не нашли";
+      list.textContent = t("No matches for this search");
       input.removeAttribute("aria-activedescendant");
     } else picker.select(0, true);
   }

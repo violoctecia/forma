@@ -1,0 +1,233 @@
+dialog.settings {
+  width: min(520px, 100vw - 16px);
+}
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px 0;
+}
+.setting + .setting {
+  border-top: 1px solid var(--hair);
+}
+.dialog-header + .setting {
+  padding-top: 0;
+}
+.setting:last-child {
+  padding-bottom: 0;
+}
+.setting.wide {
+  display: block;
+}
+.setting.wide .setting-text {
+  margin-bottom: 9px;
+}
+.setting-text {
+  font-size: 13px;
+  line-height: 1.4;
+  min-width: 0;
+}
+.setting-text strong {
+  font-weight: 550;
+}
+.setting-text small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.setting-choices {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  flex: none;
+  min-width: 0;
+  margin: 0;
+  padding: 3px;
+  gap: 1px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+.setting-choices label {
+  display: grid;
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+}
+dialog .setting-choices input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.setting-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 480;
+  color: var(--sub);
+  pointer-events: none;
+}
+.setting-choices :is(:checked, :hover) + .setting-choice {
+  color: var(--fg);
+}
+.setting-choices :checked + .setting-choice {
+  background: var(--card);
+  box-shadow: 0 1px 3px #0002;
+}
+body:not(.light) .setting-choices:not(.palettes) :checked + .setting-choice {
+  background: color-mix(in srgb, var(--fg) 13%, transparent);
+}
+.setting-choices :focus-visible + .setting-choice {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.setting-choices.palettes {
+  padding: 0;
+  gap: 12px;
+  background: none;
+}
+body .setting-choices.palettes .setting-choice {
+  display: block;
+  height: auto;
+  padding: 0;
+  font-size: 13px;
+  background: none;
+  box-shadow: none;
+}
+.palettes .setting-choice > span:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 6px 2px 0;
+}
+.palettes svg {
+  color: var(--active-ink);
+}
+.palettes input:not(:checked) + span svg {
+  visibility: hidden;
+}
+.palette-preview {
+  display: block;
+  height: 84px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--side) 26%, var(--bg) 26%);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.palettes :checked + span .palette-preview {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.palette-preview i,
+.palette-preview i::after {
+  position: absolute;
+  border-radius: 4px;
+}
+.palette-preview i:first-child {
+  left: 5%;
+  top: 13px;
+  width: 15%;
+  height: 3px;
+  background: var(--sub);
+  box-shadow:
+    0 9px var(--line),
+    0 18px var(--accent),
+    0 27px var(--line);
+}
+.palette-preview i:nth-child(2) {
+  right: 9%;
+  top: 11px;
+  width: 30%;
+  height: 11px;
+  background: var(--bubble);
+}
+.palette-preview i:nth-child(3) {
+  left: 34%;
+  top: 29px;
+  width: 52%;
+  height: 3px;
+  background: var(--mid);
+}
+.palette-preview i:nth-child(3)::after {
+  content: "";
+  left: 0;
+  top: 7px;
+  width: 65%;
+  height: 3px;
+  background: var(--sub);
+}
+.palette-preview i:last-child {
+  left: 33%;
+  right: 8%;
+  bottom: 9px;
+  height: 14px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.palette-preview i:last-child::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  right: 4px;
+  top: 4px;
+  background: var(--fg);
+}
+.setting-switches {
+  flex: none;
+}
+.setting-switches label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 28px;
+  font-size: 13px;
+  cursor: pointer;
+}
+dialog .setting-switches input {
+  margin: 0;
+  appearance: none;
+  width: 29px;
+  height: 17px;
+  border: 0;
+  border-radius: 12px;
+  padding: 2px;
+  background: var(--line);
+  transition: background 150ms;
+}
+.setting-switches input::before {
+  content: "";
+  display: block;
+  height: 13px;
+  width: 13px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 2px #0003;
+  transition: transform 150ms;
+}
+.setting-switches input:checked {
+  background: var(--accent);
+}
+.setting-switches input:checked::before {
+  transform: translateX(12px);
+}
+.setting-switches input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 460px) {
+  .setting {
+    flex-wrap: wrap;
+  }
+}

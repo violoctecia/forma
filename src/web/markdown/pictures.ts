@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { query } from "../sessions/query.ts";
 import { Image } from "../ui/icons.ts";
 import { btn, dlg, modal, note } from "../ui/ui.ts";
@@ -6,9 +7,9 @@ import "./markdown.css";
 function zoomable(img: HTMLImageElement) {
   const button = btn(
     null,
-    img.alt || "Открыть изображение",
+    img.alt || t("Open image"),
     () => {
-      modal(img.alt || "Изображение", "image-view");
+      modal(img.alt || t("Image"), "image-view");
       dlg.append(img.cloneNode());
     },
     "md-zoom",
@@ -53,7 +54,7 @@ export function picture(a: HTMLAnchorElement, url: URL) {
   const text = a.textContent;
   const b = btn(
     Image,
-    "Загрузить изображение с " + url.host,
+    t("Load image from {host}", { host: url.host }),
     () => {
       const img = new window.Image();
       img.alt = text;
@@ -64,7 +65,7 @@ export function picture(a: HTMLAnchorElement, url: URL) {
       };
       img.onerror = () => {
         b.disabled = false;
-        note("Изображение недоступно", false);
+        note(t("Image unavailable"), false);
       };
       img.src = url.href;
       b.disabled = true;

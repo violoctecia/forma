@@ -1,6 +1,7 @@
 import type { Wire } from "../../shared/types.ts";
 import type { AnswerStream } from "../sessions/turn-stream.ts";
 import { handshake, type CodexProcess, type Rpc } from "./codex-spare.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 interface Options {
   // How long to wait for the App Server before giving up, in milliseconds.
@@ -41,12 +42,16 @@ export function connect(
   };
   const rpc: Rpc = (method, params) =>
     new Promise((resolve, reject) => {
-      if (closed) return reject(Error("Сеанс закрыт"));
+      if (closed) return reject(Error(msg("The session is closed")));
       const id = ++next;
       const deadline = setTimeout(
         () => {
           if (!pending.delete(id)) return;
-          reject(Error("Codex не подтвердил запрос. Проверь историю перед повторной отправкой."));
+          reject(
+            Error(
+              msg("Codex did not confirm the request. Check the history before sending again."),
+            ),
+          );
         },
         slow.test(method) ? 90000 : 20000,
       );
@@ -67,11 +72,11 @@ export function connect(
     proc.stdin.end();
     if (proc.exitCode === null) setTimeout(() => proc.kill(), 1200).unref();
   }
-  const watchdog = setTimeout(() => close(Error("Истекло время ожидания Codex")), patience);
-  res?.once("close", () => close(Error("Запрос отменён")));
-  proc.once("error", () => close(Error("Не удалось запустить Codex CLI")));
-  proc.stdin.on("error", () => close(Error("Codex закрыл соединение")));
-  proc.once("close", () => close(Error("Сеанс Codex завершился раньше ответа")));
+  const watchdog = setTimeout(() => close(Error(msg("Codex took too long to respond"))), patience);
+  res?.once("close", () => close(Error(msg("Request canceled"))));
+  proc.once("error", () => close(Error(msg("Could not start Codex CLI"))));
+  proc.stdin.on("error", () => close(Error(msg("Codex closed the connection"))));
+  proc.once("close", () => close(Error(msg("The Codex session ended before the answer"))));
   lines.on("line", (line) => {
     let message: Wire;
     try {
@@ -85,7 +90,7 @@ export function connect(
     if (!entry) return;
     clearTimeout(entry.deadline);
     pending.delete(id);
-    if (error) entry.reject(Error(error.message || "Ошибка Codex"));
+    if (error) entry.reject(Error(error.message || msg("Codex error")));
     else entry.resolve(result);
   });
   return {

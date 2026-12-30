@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { working, notify } from "../sessions/chat-sync.ts";
 import type { Agent } from "../../shared/types.ts";
 import type { Chat, TurnInfo } from "../types.ts";
@@ -21,38 +22,20 @@ function load(agent: Agent) {
   options.set(agent, value == null ? agent === "Claude" : value === "true");
 }
 
-export function promptSettings(panel: HTMLElement) {
-  const section = document.createElement("section");
-  section.className = "prompt-settings";
-  section.innerHTML =
-    "<strong>Подсказки следующего сообщения</strong><small>Дополнительные запросы расходуют лимит подписки.</small>";
-  for (const agent of ["Claude", "Codex"] as const) {
-    const label = document.createElement("label");
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    const sync = () => {
-      load(agent);
-      input.checked = options.get(agent)!;
-    };
-    sync();
-    input.onchange = () => {
-      options.set(agent, input.checked);
-      try {
-        localStorage.setItem(key(agent), String(input.checked));
-      } catch {}
-      window.dispatchEvent(new Event("forma-prompt-setting"));
-    };
-    window.addEventListener("storage", (event) => {
-      if (!event.key || event.key === key(agent)) {
-        sync();
-        window.dispatchEvent(new Event("forma-prompt-setting"));
-      }
-    });
-    label.append(agent === "Claude" ? "Claude Code" : agent, input);
-    section.append(label);
-  }
-  panel.append(section);
+for (const agent of ["Claude", "Codex"] as const) load(agent);
+const changed = () => window.dispatchEvent(new Event("forma-prompt-setting"));
+export const promptEnabled = (agent: Agent) => options.get(agent)!;
+export function setPromptEnabled(agent: Agent, on: boolean) {
+  options.set(agent, on);
+  try {
+    localStorage.setItem(key(agent), String(on));
+  } catch {}
+  changed();
 }
+window.addEventListener("storage", (event) => {
+  for (const agent of options.keys()) if (!event.key || event.key === key(agent)) load(agent);
+  changed();
+});
 
 // One suggestion per native session, scoped to the current browser tab.
 const cacheKey = (chat: Chat) => "forma.hint.v1." + chat.model + "." + chat.session;
@@ -107,11 +90,11 @@ export function promptHint(chat: Chat, input: HTMLTextAreaElement) {
   const hint = document.createElement("div");
   hint.className = "prompt-hint";
   hint.hidden = true;
-  hint.innerHTML =
-    '<div><span></span><button type="button" tabindex="-1" aria-label="Вставить подсказку">Tab</button></div>';
+  hint.innerHTML = '<div><span></span><button type="button" tabindex="-1">Tab</button></div>';
   input.before(hint);
   const text = hint.querySelector("span")!;
   const tab = hint.querySelector("button")!;
+  tab.ariaLabel = t("Insert suggestion");
   let fallback = input.placeholder;
   function dismiss() {
     forget(chat);
@@ -144,7 +127,7 @@ export function promptHint(chat: Chat, input: HTMLTextAreaElement) {
     if (input.placeholder !== prompt) input.placeholder = prompt;
     if (value) {
       text.textContent = value;
-      input.setAttribute("aria-description", value + " — Tab, чтобы вставить");
+      input.setAttribute("aria-description", t("{text} — press Tab to insert", { text: value }));
     } else input.removeAttribute("aria-description");
   }
   function accept() {

@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { timeline, type Timeline } from "./work-history.ts";
 import { el } from "../ui/ui.ts";
 import { preserveSelection } from "./selection.ts";
@@ -67,7 +68,9 @@ export function historyView(
       }
     }
     if (c.session && !history.length)
-      feed.append(el("sync-pending", c.rev ? "В чате пока нет сообщений" : "Загружаю историю…"));
+      feed.append(
+        el("sync-pending", c.rev ? t("No messages in this chat yet") : t("Loading history…")),
+      );
     updateActivity();
     restoreSelection?.();
     if (stay && c.session) {

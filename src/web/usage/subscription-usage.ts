@@ -1,16 +1,17 @@
+import { language, locale, t } from "../language.ts";
 import { btn, el, logo } from "../ui/ui.ts";
 import { hoverPopover } from "../ui/hover-gap.ts";
 import { captureExit } from "../ui/capture-hover.ts";
 import { live } from "../sessions/query.ts";
-import { shortestLimit, subscriptionData } from "./subscription-data.ts";
+import { limitPeriod, shortestLimit, subscriptionData } from "./subscription-data.ts";
 import "./subscription-usage.css";
 import type { Agent, Subscription } from "../../shared/types.ts";
 
-const percent = new Intl.NumberFormat("ru", { maximumFractionDigits: 1 });
-const date = new Intl.DateTimeFormat("ru", {
+const percent = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+const date = new Intl.DateTimeFormat(locale, {
   day: "numeric",
   month: "short",
-  hour: "2-digit",
+  hour: language === "ru" ? "2-digit" : "numeric",
   minute: "2-digit",
 });
 const sources: Agent[] = ["Codex", "Claude"];
@@ -19,21 +20,17 @@ const level = (left: number) => (left <= 10 ? "out" : left <= 30 ? "low" : "");
 
 function countdown(seconds: number) {
   const remaining = seconds * 1000 - Date.now();
-  if (remaining <= 0) return "Обновление…";
-  if (remaining < 60000) return "Меньше минуты";
+  if (remaining <= 0) return t("Updating…");
+  if (remaining < 60000) return t("Less than a minute");
   const minutes = Math.floor(remaining / 60000);
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
   const parts = days
-    ? [days + " д", hours % 24 && (hours % 24) + " ч"]
-    : [hours && hours + " ч", minutes % 60 && (minutes % 60) + " мин"];
-  return "Через " + parts.filter(Boolean).join(" ");
+    ? [t("{n}d", { n: days }), hours % 24 && t("{n}h", { n: hours % 24 })]
+    : [hours && t("{n}h", { n: hours }), minutes % 60 && t("{n}m", { n: minutes % 60 })];
+  return t("In {time}", { time: parts.filter(Boolean).join(" ") });
 }
-function period(n: number) {
-  if (n === 10080) return "Неделя";
-  if (!n) return "Лимит";
-  return n % 1440 === 0 ? n / 1440 + " дн." : n % 60 === 0 ? n / 60 + " ч" : n + " мин";
-}
+const period = (minutes: number) => (minutes === 10080 ? t("Weekly") : limitPeriod(minutes));
 function draw(section: HTMLElement, agent: Agent, data?: Subscription) {
   const head = el("sub-provider", logo(agent));
   head.append(agent);
@@ -42,21 +39,21 @@ function draw(section: HTMLElement, agent: Agent, data?: Subscription) {
     plan.textContent = data.plan === "prolite" ? "Pro Lite" : data.plan;
     head.append(plan);
   }
-  if (data?.limits?.length) head.append(el("sub-note", "осталось"));
+  if (data?.limits?.length) head.append(el("sub-note", t("left")));
   section.replaceChildren(head);
   if (!data?.limits?.length) {
     section.append(
       el(
         "sub-empty",
         !live
-          ? "Недоступно в демо"
+          ? t("Not available in the demo")
           : data?.reason === "unsupported"
-            ? "Эта версия клиента не сообщает лимиты"
+            ? t("This client version does not report limits")
             : data?.reason === "temporary"
-              ? "Не удалось обновить. Повторю через 10 с"
+              ? t("Could not update. Retrying in 10 s")
               : data
-                ? "Нет данных о лимитах"
-                : "Загружаю…",
+                ? t("No limit data")
+                : t("Loading…"),
       ),
     );
     return;
@@ -67,7 +64,7 @@ function draw(section: HTMLElement, agent: Agent, data?: Subscription) {
     line.append([row.name, period(row.minutes)].filter(Boolean).join(" · "));
     const value = el("", "", "strong");
     value.textContent = percent.format(left) + "%";
-    value.ariaLabel = "Осталось " + value.textContent;
+    value.ariaLabel = t("{percent} remaining", { percent: value.textContent });
     line.append(value);
     const meter = el("sub-meter", "<i></i>");
     meter.setAttribute("aria-hidden", "true");
@@ -78,7 +75,7 @@ function draw(section: HTMLElement, agent: Agent, data?: Subscription) {
     const detail = el("sub-detail");
     const relative = el("", "", "span");
     relative.textContent = countdown(row.reset!);
-    detail.append("Сброс " + date.format(row.reset! * 1000), relative);
+    detail.append(t("Resets {date}", { date: date.format(row.reset! * 1000) }), relative);
     section.append(detail);
   }
 }
@@ -103,10 +100,10 @@ function usageRing(agent: Agent) {
     fill.style.opacity = remaining ? "1" : "0";
     left.textContent = limit ? Math.round(remaining) + "%" : "";
     const label = limit
-      ? period(limit.minutes) + " · осталось " + percent.format(remaining) + "%"
+      ? period(limit.minutes) + " · " + t("{percent}% left", { percent: percent.format(remaining) })
       : !live || data
-        ? "Нет данных об общем лимите"
-        : "Загружаю лимиты";
+        ? t("No data on the overall limit")
+        : t("Loading limits");
     button.ariaLabel = agent + " · " + label;
   }
   render();
@@ -156,16 +153,11 @@ export function subscriptionUsage() {
   }
   function show(button?: HTMLButtonElement) {
     cancelHover();
-    if (
-      !button?.isConnected ||
-      active === button ||
-      document.querySelector(".appearance-popup:popover-open")
-    )
-      return;
+    if (!button?.isConnected || active === button) return;
     if (active) active.ariaExpanded = "false";
     active = button;
     button.ariaExpanded = "true";
-    popup.ariaLabel = "Лимиты " + button.dataset.agent;
+    popup.ariaLabel = t("{agent} limits", { agent: button.dataset.agent });
     const { section, agent, source } = providers.find((p) => button === p.button)!;
     draw(section, agent, source.data);
     popup.replaceChildren(section);

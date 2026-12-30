@@ -1,4 +1,5 @@
 // Where the reader is in a conversation, and when to follow new text.
+import { t } from "../language.ts";
 import { ArrowDown } from "../ui/icons.ts";
 import { btn } from "../ui/ui.ts";
 import { notify } from "../sessions/chat-sync.ts";
@@ -17,7 +18,7 @@ export type FeedScroll = ReturnType<typeof feedScroll>;
 export function feedScroll(c: Chat, feed: HTMLElement) {
   const jump = btn(
     ArrowDown,
-    "К последнему сообщению",
+    t("Jump to latest message"),
     () =>
       feed.scrollTo({
         top: feed.scrollHeight,

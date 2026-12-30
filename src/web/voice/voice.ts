@@ -1,3 +1,4 @@
+import { parseAnswer, t } from "../language.ts";
 import { Check, Mic, X } from "../ui/icons.ts";
 import { btn, el, ic, note } from "../ui/ui.ts";
 import { recognize } from "./voice-recognizer.ts";
@@ -18,15 +19,18 @@ async function ask(
     body: JSON.stringify(body),
     signal,
   });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok || data.error) throw Error(data.error || "Голосовой ввод недоступен");
+  const data = await response
+    .text()
+    .then(parseAnswer)
+    .catch(() => ({}));
+  if (!response.ok || data.error) throw Error(data.error || t("Voice input is unavailable"));
   return data;
 }
 
 const problems: Record<string, string> = {
-  NotAllowedError: "Разреши Chrome доступ к микрофону",
-  NotFoundError: "Микрофон не найден",
-  NotReadableError: "Микрофон занят или недоступен",
+  NotAllowedError: t("Allow Chrome to use the microphone"),
+  NotFoundError: t("Microphone not found"),
+  NotReadableError: t("The microphone is busy or unavailable"),
 };
 
 // One microphone. A second pane must not record over the first one.
@@ -60,19 +64,19 @@ export function voiceInput(
     controller: AbortController | undefined,
     draft: ReturnType<typeof voiceDraft> | undefined,
     send = false;
-  const button = btn(Mic, "Диктовать", () => start(), "mic", "⌃⇧D");
+  const button = btn(Mic, t("Dictate"), () => start(), "mic", "⌃⇧D");
   const pill = el("voice-pill");
   pill.setAttribute("role", "group");
-  pill.ariaLabel = "Голосовой ввод";
+  pill.ariaLabel = t("Voice input");
   const wave = el("voice-wave");
   wave.append(...Array.from({ length: 32 }, () => document.createElement("i")));
   const label = el("voice-label", "", "span");
   label.setAttribute("role", "status");
   const time = el("voice-time", "", "span");
-  const cancelButton = btn(X, "Отменить запись", () => cancel(), "", "esc");
+  const cancelButton = btn(X, t("Cancel recording"), () => cancel(), "", "esc");
   const done = btn(
     Check,
-    "Закончить диктовку",
+    t("Finish dictation"),
     () => (state === "failed" ? retry() : finish()),
     "voice-done",
     "↵",
@@ -88,20 +92,20 @@ export function voiceInput(
     label.textContent =
       (
         {
-          starting: "Включаю микрофон…",
-          loading: "Скачиваю модель, 36 МБ…",
-          working: "Распознаю…",
-          failed: "Не удалось распознать",
+          starting: t("Starting microphone…"),
+          loading: t("Downloading model, 36 MB…"),
+          working: t("Transcribing…"),
+          failed: t("Could not transcribe"),
         } as Partial<Record<State, string>>
       )[next] || "";
     done.hidden = !["recording", "failed"].includes(next);
-    done.textContent = next === "failed" ? "Повторить" : "";
+    done.textContent = next === "failed" ? t("Retry") : "";
     if (next !== "failed") done.innerHTML = ic(Check);
-    done.ariaLabel = next === "failed" ? "Распознать ещё раз" : "Закончить диктовку";
+    done.ariaLabel = next === "failed" ? t("Transcribe again") : t("Finish dictation");
     // The button appears under the pointer, and its tooltip would cover the text.
     delete done.dataset.tip;
     cancelButton.ariaLabel = cancelButton.dataset.tip =
-      next === "recording" ? "Отменить запись" : "Отменить";
+      next === "recording" ? t("Cancel recording") : t("Cancel");
     changed();
   }
   function release() {
@@ -132,7 +136,7 @@ export function voiceInput(
   }
   async function start() {
     if (state) return;
-    if (holder) return note("Запись уже идёт в другом чате", false);
+    if (holder) return note(t("Another chat is already recording"), false);
     holder = release;
     controller = new AbortController();
     const { signal } = controller;
@@ -189,7 +193,7 @@ export function voiceInput(
         const seconds = Math.floor((performance.now() - began) / 1000);
         time.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
         if (seconds >= longest) {
-          note("Запись остановлена: не больше 5 минут за раз", false);
+          note(t("Recording stopped: the limit is 5 minutes at a time"), false);
           finish();
         }
       };
@@ -238,7 +242,7 @@ export function voiceInput(
       draft!.heard(words);
       reset();
       show("");
-      if (!words.length) return note("Речь не слышна", false);
+      if (!words.length) return note(t("No speech heard"), false);
       if (q.isConnected) q.focus({ preventScroll: true });
       if (submitNow) submit();
     } catch (error) {

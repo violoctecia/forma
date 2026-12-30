@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { note } from "../ui/ui.ts";
 import { blockReason, contextUsage } from "../sessions/connection.ts";
 import { live } from "../sessions/query.ts";
@@ -7,14 +8,14 @@ import type { Chat } from "../types.ts";
 
 export const compactionQueued = (chat: Chat) => whenIdle.has(chat);
 export function compactionBlock(chat: Chat) {
-  if (compacting.has(chat)) return "Сжатие уже выполняется";
+  if (compacting.has(chat)) return t("Already compacting");
   if (compactionQueued(chat)) return "";
-  if (!live || !chat.session || !chat.rev || !chat.history?.length) return "Нужна история чата";
+  if (!live || !chat.session || !chat.rev || !chat.history?.length) return t("Chat history needed");
   if (chat.interactive || chat.background || (chat.writer && !chat.busy && !working(chat)))
-    return "Чат открыт в другом окне";
+    return t("The chat is open in another window");
   if (chat.syncError || !chat.canSend || (!chat.busy && blockReason(chat)))
-    return "Чат недоступен для отправки";
-  if (!contextUsage(chat)?.used) return "Нет данных для сжатия";
+    return t("This chat can't receive messages");
+  if (!contextUsage(chat)?.used) return t("Nothing to compact");
   return "";
 }
 
@@ -27,7 +28,7 @@ export function scheduleCompact(chat: Chat) {
     sessionStorage.removeItem("forma.compact." + chat.id);
     if (chat.session !== session || chat.model !== model || compactionBlock(chat)) {
       notify(chat, "state");
-      return note("Сжатие отменено — чат недоступен", false);
+      return note(t("Compaction canceled: chat unavailable"), false);
     }
     compactContext(chat);
   });
@@ -41,7 +42,7 @@ export function compactContext(chat: Chat) {
   if (working(chat) || chat.busy || chat.queueing) {
     scheduleCompact(chat);
     notify(chat, "state");
-    note("Сжатие добавлено в очередь", false);
+    note(t("Compaction queued"), false);
     return;
   }
   const index = chat.history!.length / 2;

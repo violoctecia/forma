@@ -1,3 +1,4 @@
+import { t, tn } from "../language.ts";
 import type { Store } from "../types.ts";
 
 // Compact rail: keep every project accessible at 50px.
@@ -20,12 +21,13 @@ export function mountSidebar(st: Store, save: () => void, onChange?: (compact: b
     main = document.querySelector("main")!,
     reduced = matchMedia("(prefers-reduced-motion: reduce)"),
     body = document.body;
+  panel.ariaLabel = t("Sidebar");
   const edge = document.createElement("div");
   edge.id = "side-handle";
   edge.tabIndex = 0;
   edge.setAttribute("role", "separator");
   edge.setAttribute("aria-orientation", "vertical");
-  edge.setAttribute("aria-label", "Ширина боковой панели");
+  edge.setAttribute("aria-label", t("Sidebar width"));
   edge.setAttribute("aria-controls", (panel.id = "sidebar"));
   edge.setAttribute("aria-valuemin", String(RAIL));
   panel.append(edge);
@@ -63,10 +65,10 @@ export function mountSidebar(st: Store, save: () => void, onChange?: (compact: b
     panel.style.width = width + "px";
     edge.setAttribute("aria-valuenow", String(width));
     edge.setAttribute("aria-valuemax", String(limit()));
-    edge.setAttribute("aria-valuetext", compact ? "Компактная панель" : width + " пикселей");
+    edge.setAttribute("aria-valuetext", compact ? t("Compact sidebar") : tn("pixels", width));
     toggle.setAttribute("aria-expanded", String(!compact));
     toggle.setAttribute("aria-controls", "sidebar");
-    toggle.ariaLabel = toggle.dataset.tip = compact ? "Развернуть панель" : "Свернуть панель";
+    toggle.ariaLabel = toggle.dataset.tip = compact ? t("Expand sidebar") : t("Collapse sidebar");
     if (changed) onChange?.(compact);
   }
   function settle(width: number, animate = true) {

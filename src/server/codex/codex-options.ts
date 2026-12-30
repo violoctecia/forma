@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { lstat } from "node:fs/promises";
 import type { Limit, ModelInfo, Settings, Usage, Wire } from "../../shared/types.ts";
 import type { Rpc } from "./codex-spare.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 // A leftover file does not mean the thread is open. Probe a shared reader
 // lock, without creating files, writing to them or waiting for the writer.
@@ -61,24 +62,19 @@ export function codexFailure(
   switch (code) {
     case "context_window_exceeded":
     case "contextWindowExceeded":
-      return "Окно контекста заполнено. Попробуй /compact или открой новый чат.";
+      return msg("The context window is full. Try /compact or open a new chat.");
     case "model_not_found":
     case "modelNotFound":
-      return "Эта модель Codex недоступна. Выбери другую в настройках чата.";
+      return msg("This Codex model is unavailable. Choose another one in the chat settings.");
     case "usage_limit_exceeded":
     case "usageLimitExceeded": {
       const exhausted = limits.filter(
         (x) => x.used >= 100 && (!Number.isFinite(x.reset) || x.reset! * 1000 > now),
       );
       const last = Math.max(...exhausted.map((x) => x.reset!)) * 1000;
-      if (!Number.isFinite(new Date(last).getTime())) return "Лимит Codex исчерпан. Проверь Usage.";
-      const formatted = new Date(last).toLocaleString("ru-RU", {
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-      return "Лимит Codex исчерпан. Сброс " + formatted + ".";
+      if (!Number.isFinite(new Date(last).getTime()))
+        return msg("You've reached the Codex limit. Check Usage.");
+      return msg("You've reached the Codex limit. It resets {time}.", { time: { at: last } });
     }
     default:
       return error?.message;
@@ -104,7 +100,7 @@ export async function modelsFrom(rpc: Rpc): Promise<ModelInfo[]> {
   const visited = new Set<string | undefined>();
   let cursor: string | undefined;
   do {
-    if (visited.has(cursor)) throw Error("Codex повторил страницу моделей");
+    if (visited.has(cursor)) throw Error(msg("Codex repeated a page of the models"));
     visited.add(cursor);
     const page: Wire = await rpc("model/list", {
       limit: 100,
@@ -179,8 +175,8 @@ export async function preferences(
       (!current.efforts.includes(prefs.effort!) ||
         ![undefined, "default", ...(current.fast ? ["priority"] : [])].includes(prefs.serviceTier)))
   )
-    throw Error("Проверь модель и уровень размышления");
-  if (images.length && !current.images) throw Error("Модель не принимает изображения");
+    throw Error(msg("Check the model and the reasoning effort"));
+  if (images.length && !current.images) throw Error(msg("This model doesn't accept images"));
   if (!prefs) return {};
   return {
     model: current.id,
@@ -189,14 +185,15 @@ export async function preferences(
   };
 }
 export function checkImages(images: unknown = []): string[] {
-  if (!Array.isArray(images) || images.length > 6) throw Error("Можно приложить до 6 изображений");
+  if (!Array.isArray(images) || images.length > 6)
+    throw Error(msg("You can attach up to 6 images"));
   let size = 0;
   return images.map((url) => {
     if (
       typeof url !== "string" ||
       !/^data:image\/(?:png|jpeg|webp|gif);base64,[\w+/]+={0,2}$/.test(url)
     )
-      throw Error("Поддерживаются PNG, JPEG, WebP и GIF");
+      throw Error(msg("PNG, JPEG, WebP and GIF are supported"));
     const [prefix, data] = url.split(","),
       bytes = Buffer.from(data, "base64");
     const mime = prefix.slice(5, -7);
@@ -212,9 +209,9 @@ export function checkImages(images: unknown = []): string[] {
         } as Record<string, boolean>
       )[mime]
     )
-      throw Error("Неверный формат изображения");
+      throw Error(msg("Invalid image format"));
     size += bytes.length;
-    if (size > 12 * 1024 * 1024) throw Error("Общий объём изображений — до 12 МБ");
+    if (size > 12 * 1024 * 1024) throw Error(msg("Images can be up to 12 MB in total"));
     return url;
   });
 }

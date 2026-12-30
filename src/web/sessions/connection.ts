@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import type { Limit, ModelInfo } from "../../shared/types.ts";
 import type { Chat } from "../types.ts";
 import { live } from "./query.ts";
@@ -14,15 +15,15 @@ export const connection: {
 } = { enabled: false, claude: false, codex: false };
 
 export const effortNames: Record<string, string> = {
-  none: "Без размышлений",
-  minimal: "Минимальный",
-  low: "Низкий",
-  medium: "Средний",
-  high: "Высокий",
-  xhigh: "Очень высокий",
-  max: "Максимальный",
-  ultra: "Ультра",
-  persistent: "Постоянный",
+  none: t("No reasoning"),
+  minimal: t("Minimal"),
+  low: t("Low"),
+  medium: t("Medium"),
+  high: t("High"),
+  xhigh: t("Extra high"),
+  max: t("Max"),
+  ultra: t("Ultra"),
+  persistent: t("Persistent"),
 };
 export const agentName = (chat: Chat) => (chat.model === "Claude" ? "Claude Code" : "Codex");
 export const displayModel = (name?: string) => name?.replace(/^gpt-/, "GPT-");
@@ -65,19 +66,20 @@ export function blockReason(
 ): string | { owner: "background" | "terminal"; busy?: boolean } {
   if (!live) return "";
   if (chat.session) {
-    if (chat.syncError) return "История недоступна · Повторяем подключение";
-    if (!chat.rev) return "Загружаю историю…";
+    if (chat.syncError) return t("History unavailable · Reconnecting");
+    if (!chat.rev) return t("Loading history…");
     // An attached background session survives /exit. Give it precedence
     // over the interactive terminal when both are reported for this chat.
     if (chat.background) return { owner: "background", busy: chat.busy };
     if (chat.interactive) return { owner: "terminal", busy: chat.busy };
-    if (chat.writer && settingsDiffer(chat)) return "У открытого чата свои настройки";
-    if (chat.busy && !chat.writer) return agentName(chat) + " отвечает в другом окне";
-    if (!chat.canSend) return "Только чтение · Проект недоступен";
+    if (chat.writer && settingsDiffer(chat)) return t("The open chat has its own settings");
+    if (chat.busy && !chat.writer)
+      return t("{agent} is answering in another window", { agent: agentName(chat) });
+    if (!chat.canSend) return t("Read-only · Project unavailable");
   }
   if (connection.enabled && chat.model === "Claude" && !connection.claude)
-    return "Нужен вход в Claude Code";
+    return t("Sign in to Claude Code");
   if (connection.enabled && chat.model === "Codex" && !connection.codex)
-    return "Нужен вход в Codex";
+    return t("Sign in to Codex");
   return "";
 }

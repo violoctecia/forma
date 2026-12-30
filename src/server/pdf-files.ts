@@ -2,8 +2,9 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdir, open, readdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { withFiles } from "../shared/reply-format.ts";
+import { msg } from "../shared/i18n/text.ts";
 
-// The name goes into a line of the request and into a path.
+// The name goes into a line of the request and into a path, so it is never a marked string.
 function safeName(name: string, extension: string, fallback: string): string {
   const clean = name
     .slice(0, name.length - (name.toLowerCase().endsWith(extension) ? extension.length : 0))
@@ -15,8 +16,8 @@ function safeName(name: string, extension: string, fallback: string): string {
 const videoName = (name: unknown): string => {
   const extension =
     typeof name === "string" && /\.(mp4|mov|m4v|webm|mkv)$/i.exec(name)?.[0].toLowerCase();
-  if (!extension) throw Error("Это не видео: " + String(name).slice(0, 80));
-  return safeName(name, extension, "Видео");
+  if (!extension) throw Error(msg("Not a video: {name}", { name: String(name).slice(0, 80) }));
+  return safeName(name, extension, "Video");
 };
 const isVideo = (head: Buffer): boolean =>
   /^(ftyp|moov|mdat|wide|free|skip)$/.test(head.toString("latin1", 4, 8)) ||
@@ -42,10 +43,11 @@ export async function saveVideo(
       head: Buffer = Buffer.alloc(0);
     try {
       for await (const chunk of body) {
-        if ((size += chunk.length) > limit) throw Error("Видео — до 500 МБ");
+        if ((size += chunk.length) > limit) throw Error(msg("Videos can be up to 500 MB"));
         if (head.length < 8) {
           head = Buffer.concat([head, chunk.subarray(0, 8)]);
-          if (head.length >= 8 && !isVideo(head)) throw Error("Это не видео: " + safe);
+          if (head.length >= 8 && !isVideo(head))
+            throw Error(msg("Not a video: {name}", { name: safe }));
         }
         hash.update(chunk);
         await file.writeFile(chunk);
@@ -53,7 +55,7 @@ export async function saveVideo(
     } finally {
       await file.close();
     }
-    if (head.length < 8) throw Error("Это не видео: " + safe);
+    if (head.length < 8) throw Error(msg("Not a video: {name}", { name: safe }));
     const stored = hash.digest("hex").slice(0, 16);
     await mkdir(join(folder, stored), { recursive: true, mode: 0o700 });
     await rename(join(part, safe), join(folder, stored, safe));
@@ -73,27 +75,28 @@ export interface Upload {
 // T3 also hands over a path. Both agents open a PDF by themselves, page by
 // page, and a long one cannot fill or break the conversation.
 export async function savePdfs(folder: string, files: Upload[], request: string): Promise<string> {
-  if (!Array.isArray(files) || files.length > 6) throw Error("Можно приложить до 6 файлов");
+  if (!Array.isArray(files) || files.length > 6) throw Error(msg("You can attach up to 6 files"));
   let size = 0;
   const saved = files.map(({ name, data, stored } = {}) => {
     if (stored !== undefined) {
       if (typeof stored !== "string" || !/^[0-9a-f]{16}$/.test(stored))
-        throw Error("Добавь видео заново");
+        throw Error(msg("Add the video again"));
       const safe = videoName(name);
       return { name: safe, path: join(folder, stored, safe), stored };
     }
     const bytes = typeof data === "string" ? Buffer.from(data, "base64") : Buffer.alloc(0);
     if (typeof name !== "string" || !bytes.subarray(0, 1024).includes("%PDF-"))
-      throw Error("Это не PDF: " + String(name).slice(0, 80));
-    if ((size += bytes.length) > 12 * 1024 * 1024) throw Error("Общий объём PDF — до 12 МБ");
-    const safe = safeName(name, ".pdf", "Документ");
+      throw Error(msg("Not a PDF: {name}", { name: String(name).slice(0, 80) }));
+    if ((size += bytes.length) > 12 * 1024 * 1024)
+      throw Error(msg("PDFs can be up to 12 MB in total"));
+    const safe = safeName(name, ".pdf", "Document");
     const at = join(folder, createHash("sha256").update(bytes).digest("hex").slice(0, 16));
     return { name: safe, path: join(at, safe), at, bytes };
   });
   for (const f of saved) {
     if (f.stored) {
       if (!(await stat(f.path).catch(() => null))?.isFile())
-        throw Error("Добавь видео заново: " + f.name);
+        throw Error(msg("Add the video again: {name}", { name: f.name }));
       continue;
     }
     await mkdir(f.at!, { recursive: true, mode: 0o700 });

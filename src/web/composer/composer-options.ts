@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { approvalPanel } from "./access.ts";
 import { queueBar } from "./queue-bar.ts";
 import { sessionNotice } from "../chat/session-notice.ts";
@@ -42,9 +43,9 @@ export function composerOptions(
       connection.codex
     ) {
       const row = el("writer-note");
-      row.append("У открытого чата свои настройки. Чтобы поставить сообщение в очередь, верни их.");
-      const reset = btn(null, "Вернуть настройки чата", () => picker.reset());
-      reset.append("Вернуть настройки");
+      row.append(t("The open chat has its own settings. Restore them to queue the message."));
+      const reset = btn(null, t("Restore the chat settings"), () => picker.reset());
+      reset.append(t("Restore settings"));
       row.append(reset);
       lines.push(row);
     } else if (reason) {
@@ -55,9 +56,13 @@ export function composerOptions(
       !c.busy &&
       !c.models?.at(-1)?.work?.steps?.some((s) => s.kind === "notice")
     )
-      lines.push(agentName(c) + " не завершил ответ. Сообщение сохранено в истории.");
-    if (c.queueing) lines.push("Передаю в очередь Codex…");
-    if (c.loadingImages) lines.push("Добавляю изображение…");
+      lines.push(
+        t("{agent} did not finish the answer. The message is saved in the history.", {
+          agent: agentName(c),
+        }),
+      );
+    if (c.queueing) lines.push(t("Adding to the Codex queue…"));
+    if (c.loadingImages) lines.push(t("Adding the image…"));
     if (lines.length || status.hasChildNodes()) status.replaceChildren(...lines);
   }
   return {

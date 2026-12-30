@@ -2,12 +2,14 @@ import { endCompaction, standalone } from "../../shared/codex-progress.ts";
 import {
   actionDescription,
   commandLabel,
+  runCommand,
   browserCall,
   browserLabel,
   summaryTitle,
 } from "./activity.ts";
 import { stripVTControlCharacters } from "node:util";
 import type { LiveWork, Wire, Work } from "../../shared/types.ts";
+import { isMsg, msg, msgCount } from "../../shared/i18n/text.ts";
 
 // Store only public progress messages and allowlisted action descriptions.
 // Neither tool input/output nor reasoning belongs in the transcript.
@@ -66,11 +68,14 @@ export function takeProposal(work: LiveWork | undefined, answerText?: string) {
   if (answerText.trim() !== proposal.text.trim()) commentary(work, proposal.text);
 }
 
+// Foreign text to show: without colors and not too long.
+export const publicText = (text: string) => stripVTControlCharacters(text).trim().slice(0, 2000);
+
 // Only explicit, user-facing warnings. Do not pass through hook context,
 // commands, environment, paths, or tool output.
 export function codexNotice(work: Work | undefined, message: unknown, failed = false) {
   if (!work || typeof message !== "string") return;
-  const text = stripVTControlCharacters(message).trim().slice(0, 2000);
+  const text = isMsg(message) ? message : publicText(message);
   if (text) append(work, "notice", text, failed);
 }
 
@@ -89,9 +94,9 @@ function changeLabel(changes: Wire) {
   if (paths.length === 1) {
     const name = String(paths[0]).split(/[\\/]/).at(-1)!;
     if (/^[\w-][\w.-]{0,70}\.(?:[cm]?[jt]sx?|css|html|vue|py|go|rs|md)$/i.test(name))
-      return "Изменение файла " + name;
+      return msg("Edit {name}", { name });
   }
-  return paths.length ? "Изменение файлов · " + paths.length : "Изменение файлов";
+  return paths.length ? msgCount("edits", paths.length) : msg("Edit files");
 }
 
 export function codexStep(work: LiveWork | undefined, item: Wire): void {
@@ -107,8 +112,7 @@ export function codexStep(work: LiveWork | undefined, item: Wire): void {
       kind,
       text,
       failed,
-      actionDescription(item) ??
-        (kind === "command" && text === "Запуск команды" ? pending : undefined),
+      actionDescription(item) ?? (kind === "command" && text === runCommand ? pending : undefined),
     );
   switch (item.type?.toLowerCase()) {
     case "reasoning": {
@@ -123,32 +127,33 @@ export function codexStep(work: LiveWork | undefined, item: Wire): void {
       break;
     case "commandexecution": {
       const actions = item.parsed_cmd ?? item.commandActions ?? [];
-      if (actions.some((a: Wire) => a.type === "search")) return step("search", "Поиск в проекте");
-      if (actions.some((a: Wire) => a.type === "read")) return step("read", "Чтение файлов");
+      if (actions.some((a: Wire) => a.type === "search"))
+        return step("search", msg("Search the project"));
+      if (actions.some((a: Wire) => a.type === "read")) return step("read", msg("Read files"));
       if (actions.some((a: Wire) => ["list_files", "listFiles"].includes(a.type)))
-        return step("read", "Просмотр папки");
+        return step("read", msg("View a folder"));
       const command = Array.isArray(item.command) ? item.command.at(-1) : item.command;
       return step("command", commandLabel(command));
     }
     case "filechange":
       return step("edit", changeLabel(item.changes));
     case "extension":
-      if (item.kind === "web.search") return step("web", "Поиск в интернете");
-      if (item.kind === "clock.sleep") return step("wait", "Ожидание");
+      if (item.kind === "web.search") return step("web", msg("Search the web"));
+      if (item.kind === "clock.sleep") return step("wait", msg("Wait"));
       break;
     case "websearch":
-      return step("web", "Поиск в интернете");
+      return step("web", msg("Search the web"));
     case "imageview":
-      return step("image", "Просмотр изображения");
+      return step("image", msg("View an image"));
     case "imagegeneration":
-      return step("generate", "Создание изображения");
+      return step("generate", msg("Create an image"));
     case "sleep":
-      return step("wait", "Ожидание");
+      return step("wait", msg("Wait"));
     case "subagentactivity":
     case "collabagenttoolcall":
-      return step("agent", "Работа с агентом");
+      return step("agent", msg("Use a subagent"));
     case "enteredreviewmode":
-      return step("review", "Проверка изменений");
+      return step("review", msg("Review changes"));
     case "plan":
       if (typeof item.text === "string" && item.text.trim()) {
         if (work.proposal && work.proposal.id !== item.id) commentary(work, work.proposal.text);
@@ -157,8 +162,8 @@ export function codexStep(work: LiveWork | undefined, item: Wire): void {
       break;
     case "dynamictoolcall":
     case "mcptoolcall":
-      if (browserCall(item)) return step("browser", "Работа в браузере");
-      return step("tool", "Вызов инструмента");
+      if (browserCall(item)) return step("browser", msg("Use the browser"));
+      return step("tool", msg("Use a tool"));
     case "contextcompaction":
       return endCompaction(work, item.id, item.status);
   }
@@ -170,28 +175,28 @@ export function claudeStep(work: Work | undefined, block: Wire): void {
     append(work, kind, text, false, actionDescription(block));
   switch (block.name) {
     case "Read":
-      return step("read", "Чтение файла");
+      return step("read", msg("Read a file"));
     case "Grep":
     case "Glob":
-      return step("search", "Поиск в проекте");
+      return step("search", msg("Search the project"));
     case "Edit":
     case "Write":
-      return step("edit", "Изменение файла");
+      return step("edit", msg("Edit a file"));
     case "Bash":
       if (/^\s*cat\s+[^;&|<>\n]+$/.test(block.input?.command || ""))
-        return step("read", "Чтение файла");
+        return step("read", msg("Read a file"));
       return step("command", commandLabel(block.input?.command));
     case "Task":
     case "Agent":
-      return step("agent", "Работа с агентом");
+      return step("agent", msg("Use a subagent"));
     case "Monitor":
-      return step("monitor", "Наблюдение");
+      return step("monitor", msg("Monitor"));
     case "WebSearch":
-      return step("web", "Поиск в интернете");
+      return step("web", msg("Search the web"));
     case "WebFetch":
-      return step("web", "Чтение страницы");
+      return step("web", msg("Read a web page"));
     default:
-      return step("tool", "Вызов инструмента");
+      return step("tool", msg("Use a tool"));
   }
 }
 

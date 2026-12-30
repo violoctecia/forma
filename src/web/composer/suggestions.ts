@@ -1,7 +1,9 @@
+import { t } from "../language.ts";
 import { FileText, Folder, Slash, Sparkles } from "../ui/icons.ts";
 import { el, ic, note } from "../ui/ui.ts";
 import { query } from "../sessions/query.ts";
 import { working } from "../sessions/chat-sync.ts";
+import { limitPeriod } from "../usage/subscription-data.ts";
 import { accessMode } from "./access.ts";
 import type { Suggestion } from "../../shared/types.ts";
 import type { Chat } from "../types.ts";
@@ -17,9 +19,9 @@ interface Token {
 }
 
 const commands = [
-  { name: "compact", description: "Сжать контекст текущего чата" },
-  { name: "review", description: "Проверить незакоммиченные изменения в проекте" },
-  { name: "usage", description: "Показать лимиты подписки Codex" },
+  { name: "compact", description: t("Compact the context of this chat") },
+  { name: "review", description: t("Review uncommitted changes in the project") },
+  { name: "usage", description: t("Show Codex subscription limits") },
 ];
 
 function trigger(q: HTMLTextAreaElement): Token | undefined {
@@ -44,15 +46,15 @@ export function localCommand(c: Chat, q: HTMLTextAreaElement, reset: () => void)
   const text = q.value.trim();
   if (!commands.some((x) => text === "/" + x.name)) return false;
   if (c.context?.length) {
-    note("Отправь команду отдельно от вложений и цитат.", false);
+    note(t("Send the command without attachments or quotes."), false);
     return true;
   }
   if (text !== "/usage") {
     if (!blocked(c, text.slice(1))) return false;
     note(
       c.session
-        ? "Команда доступна, когда чат свободен в Forma."
-        : "Открой существующий чат Codex.",
+        ? t("The command is available when the chat is idle in Forma.")
+        : t("Open an existing Codex chat."),
       false,
     );
     return true;
@@ -61,20 +63,15 @@ export function localCommand(c: Chat, q: HTMLTextAreaElement, reset: () => void)
   reset();
   query({ action: "usage" })
     .then(({ limits }) => {
-      const rows = limits?.map((x) => {
-        const n = x.minutes;
-        const label = !n
-          ? "Лимит"
-          : n % 1440 === 0
-            ? n / 1440 + " дн."
-            : n % 60 === 0
-              ? n / 60 + " ч"
-              : n + " мин";
-        return label + " — осталось " + Math.max(0, 100 - x.used) + "%";
-      });
-      note(rows?.length ? rows.join(" · ") : "Codex не передал лимиты");
+      const rows = limits?.map(
+        (x) =>
+          limitPeriod(x.minutes) +
+          " — " +
+          t("{percent}% left", { percent: Math.max(0, 100 - x.used) }),
+      );
+      note(rows?.length ? rows.join(" · ") : t("Codex did not report any limits"));
     })
-    .catch(() => note("Не удалось получить лимиты Codex", false));
+    .catch(() => note(t("Could not get the Codex limits"), false));
   return true;
 }
 
@@ -82,7 +79,7 @@ export function suggestions(c: Chat, root: HTMLElement, q: HTMLTextAreaElement) 
   const pop = el("suggestions");
   pop.id = q.id + "-suggestions";
   pop.setAttribute("role", "listbox");
-  pop.ariaLabel = "Подсказки";
+  pop.ariaLabel = t("Suggestions");
   q.setAttribute("aria-autocomplete", "list");
   q.setAttribute("aria-controls", pop.id);
   let timer: ReturnType<typeof setTimeout> | undefined,
@@ -165,7 +162,7 @@ export function suggestions(c: Chat, root: HTMLElement, q: HTMLTextAreaElement) 
     q.removeAttribute("aria-activedescendant");
     pop.replaceChildren();
     pop.scrollTop = 0;
-    if (!rows.length) pop.append(el("suggest-empty", message || "Ничего не найдено"));
+    if (!rows.length) pop.append(el("suggest-empty", message || t("Nothing found")));
     rows.forEach((item, i) => {
       const icon =
         kind === "@" ? (item.folder ? Folder : FileText) : kind === "$" ? Sparkles : Slash;
@@ -213,13 +210,15 @@ export function suggestions(c: Chat, root: HTMLElement, q: HTMLTextAreaElement) 
           ? {
               ...x,
               disabled: true,
-              description: !c.session ? "В существующем чате" : "Когда чат свободен в Forma",
+              description: !c.session
+                ? t("In an existing chat")
+                : t("When the chat is idle in Forma"),
             }
           : x,
       );
       return render(catalog);
     }
-    render([], "Поиск…");
+    render([], t("Searching…"));
     timer = setTimeout(
       async () => {
         try {
@@ -235,7 +234,7 @@ export function suggestions(c: Chat, root: HTMLElement, q: HTMLTextAreaElement) 
           catalog = result.items || [];
           render(catalog!);
         } catch {
-          if (version === revision) render([], "Подсказки временно недоступны");
+          if (version === revision) render([], t("Suggestions are temporarily unavailable"));
         }
       },
       kind === "@" ? 100 : 30,

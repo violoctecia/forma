@@ -1,3 +1,4 @@
+import { parseAnswer, t } from "../language.ts";
 import { SquareTerminal, Stop, X } from "../ui/icons.ts";
 import { el, btn, ic, note } from "../ui/ui.ts";
 import "./terminal.css";
@@ -62,8 +63,8 @@ export function terminal(c: Chat, form: HTMLElement, q: HTMLTextAreaElement, liv
   const name = el("command-name"),
     status = el("command-status");
   const output = el("command-output", "", "pre");
-  const cancel = btn(Stop, "Остановить команду", () => controller?.abort());
-  const close = btn(X, "Закрыть вывод", () => {
+  const cancel = btn(Stop, t("Stop the command"), () => controller?.abort());
+  const close = btn(X, t("Close the output"), () => {
     output.textContent = "";
     name.textContent = "";
     panel.hidden = true;
@@ -73,7 +74,7 @@ export function terminal(c: Chat, form: HTMLElement, q: HTMLTextAreaElement, liv
   panel.append(header, output);
   panel.hidden = true;
   form.before(panel);
-  const mode = el("command-mode", ic(SquareTerminal, 14) + "Терминал · локально");
+  const mode = el("command-mode", ic(SquareTerminal, 14) + t("Terminal · local"));
   mode.hidden = true;
   q.before(mode);
   const active = () => live && /^!(?!\[)/.test(q.value);
@@ -88,15 +89,15 @@ export function terminal(c: Chat, form: HTMLElement, q: HTMLTextAreaElement, liv
     mode.hidden = !active();
     if (!mode.hidden) {
       mode.dataset.tip = typed
-        ? "Enter — выполнить · Ctrl+C — остановить"
-        : "Проверь команду и нажми кнопку запуска";
+        ? t("Enter to run · Ctrl+C to stop")
+        : t("Check the command and press the run button");
       mode.lastChild!.textContent = controller
-        ? "Команда ещё выполняется"
+        ? t("The command is still running")
         : q.value.length > 32769
-          ? "Команда слишком длинная"
+          ? t("The command is too long")
           : typed
-            ? "Терминал · локально"
-            : "Терминал · запуск кнопкой";
+            ? t("Terminal · local")
+            : t("Terminal · run with the button");
     }
     return !controller && !!q.value.slice(1).trim() && q.value.length <= 32769;
   }
@@ -108,7 +109,7 @@ export function terminal(c: Chat, form: HTMLElement, q: HTMLTextAreaElement, liv
     close.hidden = true;
     name.textContent = command;
     delete name.dataset.tip;
-    status.textContent = "Запуск…";
+    status.textContent = t("Starting…");
     output.textContent = "";
     q.value = "";
     q.dispatchEvent(new Event("input"));
@@ -126,17 +127,21 @@ export function terminal(c: Chat, form: HTMLElement, q: HTMLTextAreaElement, liv
         signal: controller.signal,
       });
       if (!response.ok)
-        throw Error(response.status === 403 ? "Папка проекта недоступна" : "Ошибка запуска");
+        throw Error(
+          response.status === 403
+            ? t("The project folder is unavailable")
+            : t("Could not start the command"),
+        );
       let pending = "",
         done = false;
       for await (const chunk of response.body!.pipeThrough(new TextDecoderStream())) {
         const lines = (pending + chunk).split("\n");
         pending = lines.pop()!;
         for (const line of lines) {
-          const event: TerminalEvent = JSON.parse(line);
+          const event: TerminalEvent = parseAnswer(line);
           if (event.cwd) {
             name.dataset.tip = event.cwd;
-            status.textContent = "Выполняется";
+            status.textContent = t("Running");
           }
           if (event.output) {
             const follow = output.scrollHeight - output.clientHeight - output.scrollTop < 20;
@@ -146,13 +151,15 @@ export function terminal(c: Chat, form: HTMLElement, q: HTMLTextAreaElement, liv
           if ("code" in event) {
             done = true;
             status.textContent =
-              event.stopped || event.signal || (event.code === 0 ? "Готово" : "Код " + event.code);
+              event.stopped ||
+              event.signal ||
+              (event.code === 0 ? t("Done") : t("Exit code {code}", { code: event.code }));
           }
         }
       }
-      if (!done) throw Error("Нет статуса завершения");
+      if (!done) throw Error(t("The command ended without a status"));
     } catch (error) {
-      status.textContent = controller.signal.aborted ? "Остановлено" : (error as Error).message;
+      status.textContent = controller.signal.aborted ? t("Stopped") : (error as Error).message;
     } finally {
       controller = null;
       cancel.hidden = true;
@@ -183,7 +190,7 @@ export function terminal(c: Chat, form: HTMLElement, q: HTMLTextAreaElement, liv
       (!typed || e.repeat)
     ) {
       e.preventDefault();
-      if (!e.repeat) note("Проверь команду и нажми кнопку запуска", false);
+      if (!e.repeat) note(t("Check the command and press the run button"), false);
       return true;
     }
     return false;

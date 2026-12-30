@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import type {
   Direction,
   DockviewApi,
@@ -163,7 +164,7 @@ export function reset(allowUndo = false) {
   if (dock.clientWidth > 525) addPane("visits", a.group, "right");
   a.api.setActive();
   if (prev)
-    note("Исходная раскладка", () => {
+    note(t("Default layout"), () => {
       api.fromJSON(prev);
       layoutChanged();
     });

@@ -1,9 +1,10 @@
 import type { PlanEntry, Step, Wire, Work } from "./types.ts";
+import { msg } from "./i18n/text.ts";
 
 // Both the App Server and desktop rollouts feed this projection. Keep the
 // state JSON-serializable so an incremental read can resume midway through it.
 const count = (x: unknown): x is number => Number.isSafeInteger(x) && (x as number) >= 0;
-const compacting = "Сжатие контекста";
+const compacting = msg("Context compaction");
 export function startCompaction(
   work: Work | undefined,
   id?: string,
@@ -59,10 +60,10 @@ export function endCompaction(
         : "failed";
   step.failed = step.status === "failed";
   step.text = step.failed
-    ? "Не удалось сжать контекст"
+    ? msg("Could not compact context")
     : step.status === "interrupted"
-      ? "Сжатие контекста остановлено"
-      : "Контекст сжат";
+      ? msg("Context compaction stopped")
+      : msg("Context compacted");
   if (step.status === "completed" && count(step.before) && count(used) && step.before !== used) {
     step.after = used;
   }
@@ -98,7 +99,7 @@ export function updatePlan(work: Work | undefined, plan: Wire) {
     if (index >= 0) work.steps.splice(index, 1);
     return;
   }
-  const row: Step = { kind: "plan", text: "План", count: 1, plan: items };
+  const row: Step = { kind: "plan", text: msg("Plan"), count: 1, plan: items };
   if (index < 0) work.steps.push(row);
   else work.steps[index] = row;
 }

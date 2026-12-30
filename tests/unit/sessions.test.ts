@@ -6,6 +6,7 @@ import {
   predicting,
   sampleCodex,
 } from "../../src/server/next-prompt.ts";
+import { russian, says } from "./russian.ts";
 
 // The computer's own Claude settings must not leak into the fixtures.
 for (const key of ["CLAUDE_CODE_AUTO_COMPACT_WINDOW", "DISABLE_AUTO_COMPACT", "DISABLE_COMPACT"])
@@ -225,7 +226,7 @@ test("Native index: incremental UTF-8, revisions, disjoint IDs, locks, rebuild, 
       }),
   );
   const running = await index.resolve(c, first.rev);
-  assert.equal(running.activity, "Ищу в проекте");
+  assert.equal(russian(running.activity), "Ищу в проекте");
   assert.deepEqual(
     running.messages!.at(-1)!.work!.steps.map((x) => x.kind),
     ["note", "search"],
@@ -251,7 +252,7 @@ test("Native index: incremental UTF-8, revisions, disjoint IDs, locks, rebuild, 
   assert.equal(done.messages!.at(-1)!.work!.durationMs, 44000);
   assert.equal(done.messages!.at(-1)!.work!.output, 99);
   assert.deepEqual(
-    done.messages!.at(-1)!.work!.steps.map((s) => s.text),
+    done.messages!.at(-1)!.work!.steps.map((s) => russian(s.text)),
     ["Ищу", "Поиск в проекте"],
   );
   assert.ok(!JSON.stringify(done).includes(hidden));
@@ -282,7 +283,7 @@ test("Native index: incremental UTF-8, revisions, disjoint IDs, locks, rebuild, 
   const activeClaude = await index.resolve(a);
   await rm(ownerFile);
   assert.equal((await index.resolve(a, activeClaude.rev)).interrupted, true);
-  assert.equal(activeClaude.activity, "Изучаю файлы");
+  assert.equal(russian(activeClaude.activity), "Изучаю файлы");
   assert.equal(activeClaude.meter!.output, 44);
   assert.equal(JSON.stringify(activeClaude).includes(hidden), false);
   await appendFile(
@@ -520,12 +521,12 @@ test("Transport: reuse native session IDs and reject permission changes", async 
         snapshots[0].map((t: Wire) => t.kind),
         ["agent", "terminal"],
       );
-      assert.equal(snapshots[0][1].label, "Деплой");
+      assert.equal(russian(snapshots[0][1].label), "Деплой");
       assert.equal(Math.max(...snapshots.map((s) => s.length)), 2);
       assert.deepEqual(snapshots.at(-1), []);
     }
     assert.deepEqual(
-      rows.filter((r) => r.activity).map((r) => r.activity),
+      rows.filter((r) => r.activity).map((r) => russian(r.activity)),
       agent === "codex" ? ["Изучаю файлы", "Checking layout"] : ["Думаю"],
     );
     assert.equal(rows.at(-1).done, true);
@@ -571,7 +572,7 @@ test("Transport: reuse native session IDs and reject permission changes", async 
   assert.deepEqual([step.status, step.before, step.after], ["completed", 12000, 800]);
   assert.doesNotMatch(JSON.stringify(events), /private/);
   await writeFile(join(folder, "skip-boundary"), "");
-  await assert.rejects(compact, /не подтвердил сжатие/);
+  await assert.rejects(compact, says(/не подтвердил сжатие/));
 });
 
 test("Claude restores a manual compaction without exposing the summary or stale usage", async () => {
@@ -726,7 +727,7 @@ test("Work summaries omit raw commands, paths and reasoning", async () => {
     ],
   });
   assert.deepEqual(
-    work!.steps.map((s) => s.text),
+    work!.steps.map((s) => russian(s.text)),
     ["Сборка проекта", "Запуск тестов", "Изменение файла style.css"],
   );
   assert.ok(work!.steps[1].failed);
@@ -778,10 +779,10 @@ test("Queue changes preserve attachments and reject a stale reorder", async () =
   };
   await changeQueue(rpc, thread, data);
   assert.equal(queueView(items).items[0].text, data.text);
-  await assert.rejects(changeQueue(rpc, thread, { ...data, op: "down" }), /изменилась/);
+  await assert.rejects(changeQueue(rpc, thread, { ...data, op: "down" }), says(/изменилась/));
   await assert.rejects(
     changeQueue(rpc, thread, { ...data, version: queueView(items).version, op: "steer" }),
-    /Ответ уже изменился/,
+    says(/Ответ уже изменился/),
   );
 });
 
@@ -930,10 +931,10 @@ test("Claude: isolate SDK and CLI at common ancestor across compaction, incremen
   index = create();
   assert.equal((await index.resolve(chat)).rev, now.rev);
   const { verifyClaudeBranch } = await import("../../src/server/claude/claude-server.ts");
-  await assert.rejects(verifyClaudeBranch(archive), /только для чтения/);
+  await assert.rejects(verifyClaudeBranch(archive), says(/только для чтения/));
   await assert.rejects(
     verifyClaudeBranch(now, async () => [{ uuid: "one" }]),
-    /другую ветку/,
+    says(/другую ветку/),
   );
   await verifyClaudeBranch(now, async () => [{ uuid: "final" }]);
 });
@@ -1284,7 +1285,7 @@ test("An unfinished Codex turn is interrupted only when its writer lock is prove
   await age(60);
   const { messages } = await index.resolve("codex-" + id);
   assert.deepEqual(
-    messages!.at(-1)!.work!.steps.map((s) => s.text),
+    messages!.at(-1)!.work!.steps.map((s) => russian(s.text)),
     ["Ищу причину", "Ответ прерван"],
   );
   // Forma's own turn and one that has just been written are not affected.

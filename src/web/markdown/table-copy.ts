@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { Check, Copy } from "../ui/icons.ts";
 import { btn, el, esc, ic, menu, note } from "../ui/ui.ts";
 
@@ -5,11 +6,11 @@ type Format = "md" | "csv" | "html" | "chat" | "png";
 type CopyButton = HTMLButtonElement & { resetIcon?: ReturnType<typeof setTimeout> };
 
 const formats: [Format, string][] = [
-  ["md", "Копировать как Markdown"],
-  ["csv", "Копировать как CSV"],
-  ["html", "Копировать как HTML"],
-  ["chat", "Копировать для чатов"],
-  ["png", "Копировать как PNG"],
+  ["md", t("Copy as Markdown")],
+  ["csv", t("Copy as CSV")],
+  ["html", t("Copy as HTML")],
+  ["chat", t("Copy for chat apps")],
+  ["png", t("Copy as PNG")],
 ];
 
 export function mountTable(table: HTMLTableElement) {
@@ -20,7 +21,7 @@ export function mountTable(table: HTMLTableElement) {
   scroll.append(table);
   const button = btn(
     Copy,
-    "Копировать таблицу",
+    t("Copy table"),
     () => {
       menu(
         button,
@@ -248,12 +249,12 @@ async function copy(table: HTMLTableElement, button: CopyButton, format: Format)
       button.innerHTML = ic(Copy, 15);
       button.classList.remove("copied");
     }, 1400);
-    note("Таблица скопирована");
+    note(t("Table copied"));
   } catch (err) {
     note(
       (err as Error).message === "size"
-        ? "Таблица слишком большая для PNG"
-        : "Не удалось скопировать таблицу",
+        ? t("The table is too large for PNG")
+        : t("Could not copy the table"),
       false,
     );
   }

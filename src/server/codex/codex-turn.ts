@@ -27,6 +27,7 @@ import { assertAccount } from "./codex-query.ts";
 import { codexRequests, type CodexTurn } from "./codex-requests.ts";
 import { spawnCodex, type Rpc, type Spares } from "./codex-spare.ts";
 import { finishSteers, listQueue, recordSteer } from "./native-queue.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 type HistoryLease = ReturnType<ReturnType<typeof codexReaders>["open"]>;
 export interface TurnOptions {
@@ -73,14 +74,14 @@ function assertSession(session: Wire, mode: Mode) {
     session.modelProvider !== "openai" ||
     !uuid.test(session.thread?.id)
   )
-    throw Error("Не удалось подтвердить режим Codex");
+    throw Error(msg("Could not confirm the Codex mode"));
 }
 // The thread of a chat started in Forma, if it already has one.
 async function savedThread(folder: string, file: string): Promise<string | undefined> {
   await mkdir(folder, { recursive: true, mode: 0o700 });
   try {
     const id = await readFile(file, "utf8");
-    if (!uuid.test(id)) throw Error("Неверная сессия Forma");
+    if (!uuid.test(id)) throw Error(msg("Invalid Forma session"));
     return id;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
@@ -94,12 +95,12 @@ async function queuedPrompt(
   messages: NativeTarget["messages"],
 ): Promise<string> {
   const first = (await listQueue(rpc, threadId))[0];
-  if (first?.id !== entry) throw Error("Очередь изменилась. Проверь первое сообщение.");
+  if (first?.id !== entry) throw Error(msg("The queue has changed. Check the first message."));
   if (
     first.clientUserMessageId &&
     messages!.some((m) => m.role === "user" && m.clientId === first.clientUserMessageId)
   )
-    throw Error("Codex уже записал это сообщение. Удали его копию из очереди.");
+    throw Error(msg("Codex has already recorded this message. Delete its copy from the queue."));
   return first.input
     .filter((item: Wire) => item.type === "text")
     .map((item: Wire) => item.text)
@@ -135,7 +136,7 @@ export async function runCodex(
       ? text.trim()
       : null;
   if (command && (queue || (!native && command === "/compact")))
-    throw Error("Команде нужен свободный чат Codex");
+    throw Error(msg("This command needs an idle Codex chat"));
   const cwd = native?.cwd || root;
   const file = native ? undefined : join(folder!, key);
   const turn: CodexTurn = {
@@ -308,7 +309,7 @@ export async function runCodex(
     tracker?.notify(method, p, threadId);
     if (method === "turn/started") acceptTurn(p.turn.id);
     if (method === "thread/closed")
-      connection.close(Error("Codex закрыл чат до завершения ответа"));
+      connection.close(Error(msg("Codex closed the chat before the answer was finished")));
     else if (method === "turn/completed") completeTurn(p.turn);
     else events.handle(method, p);
   }
@@ -323,7 +324,7 @@ export async function runCodex(
     ];
     if (queue) {
       if (!native?.writer || !uuid.test(clientId!) || settings)
-        throw Error("Проверь настройки очереди Codex");
+        throw Error(msg("Check the Codex queue settings"));
       const ack = await enqueue(rpc, turn.threadId!, input, clientId!);
       turn.done = true;
       event(ack);
@@ -344,7 +345,7 @@ export async function runCodex(
             ? activeReader(args)
             : {
                 isError: true,
-                content: [{ type: "text", text: "Нет такой цитаты в текущем запросе." }],
+                content: [{ type: "text", text: "The current request has no such quote." }],
               },
         );
         options.config = { "mcp_servers.forma_history": historyLease.config };
@@ -357,16 +358,16 @@ export async function runCodex(
       : await rpc("thread/start", options);
     assertSession(session, mode);
     if (turn.threadId && turn.threadId !== session.thread.id)
-      throw Error("Codex открыл другую сессию");
+      throw Error(msg("Codex opened a different session"));
     if (
       native?.rolloutKey &&
       session.thread.path &&
       rolloutKey(session.thread.path) !== native.rolloutKey
     )
-      throw Error("История Codex обновилась. Дождись синхронизации и отправь ещё раз.");
+      throw Error(msg("The Codex history has changed. Wait for it to sync and send again."));
     if (!turn.threadId) {
       turn.threadId = session.thread.id as string;
-      if (!uuid.test(turn.threadId)) throw Error("Не удалось создать сессию");
+      if (!uuid.test(turn.threadId)) throw Error(msg("Could not create a session"));
       await writeFile(file!, turn.threadId, { mode: 0o600, flag: "wx" });
     }
     const threadId = turn.threadId;
@@ -378,7 +379,7 @@ export async function runCodex(
     });
     turn.work.start = Date.now();
     if (queuedStart && (await listQueue(rpc, threadId))[0]?.id !== queuedStart)
-      throw Error("Очередь изменилась. Проверь первое сообщение.");
+      throw Error(msg("The queue has changed. Check the first message."));
     startSent = true;
     if (command === "/compact") {
       events.startCompaction();
@@ -402,7 +403,7 @@ export async function runCodex(
               clientUserMessageId: clientId,
             });
     if (!started?.id || (firstTurnId && started.id !== firstTurnId))
-      throw Error("Codex вернул другой ответ. Проверь историю чата.");
+      throw Error(msg("Codex returned a different answer. Check the chat history."));
     acceptTurn(started.id, started.startedAt !== null || accepted);
     const result = await completion.finally(() => finishSteers(owner));
     const predict = suggest && !command && !result.workOnly && !result.proposal && !res.destroyed;
@@ -411,7 +412,7 @@ export async function runCodex(
       { done: true, ...result, session: "codex-" + threadId },
       predict ? () => sampleCodex(rpc, threadId, result.turnId) : null,
       async () => {
-        connection.close(Error("Снята подсказка"));
+        connection.close(Error("The suggestion was canceled"));
         const { proc } = codex;
         if (proc.exitCode === null && !proc.signalCode) {
           await new Promise((resolve) => proc.once("exit", resolve));
@@ -425,6 +426,6 @@ export async function runCodex(
       owner.active = false;
       owners.delete(turn.threadId!);
     }
-    connection.close(Error("Запрос завершён"));
+    connection.close(Error(msg("The request is finished")));
   }
 }

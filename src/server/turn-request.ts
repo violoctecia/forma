@@ -15,6 +15,7 @@ import type { ChatLink } from "./sessions/reply-reader.ts";
 import { uuid } from "./sessions/journal.ts";
 import type { Job } from "./sessions/turn-stream.ts";
 import { skillInput } from "./suggestions.ts";
+import { clip, msg } from "../shared/i18n/text.ts";
 
 const textLimit = 256 * 1024;
 const running = new Set<string>();
@@ -128,18 +129,28 @@ export async function answerMessage(
     if (!cwd)
       throw Error(
         data.projectKey
-          ? "Папка проекта недоступна"
-          : "Неизвестно, в какой папке работать. Открой её кнопкой рядом с заголовком «Проекты».",
+          ? msg("The project folder is unavailable")
+          : msg(
+              "It's unclear which folder to work in. Open one with the button next to the “Projects” heading.",
+            ),
       );
     if (claude && native?.interactive)
-      throw Error("Сессия открыта в Claude Code. Закрой её в терминале перед отправкой из Forma.");
+      throw Error(
+        msg(
+          "This session is open in Claude Code. Close it in the terminal before sending from Forma.",
+        ),
+      );
     if (claude && native?.background)
-      throw Error("Этот чат запущен в фоне Claude Code. Сообщение осталось в черновике.");
+      throw Error(
+        msg(
+          "This chat is running in the background in Claude Code. Your message is still in the draft.",
+        ),
+      );
     if (native && (native.agent !== (claude ? "Claude" : "Codex") || !native.canSend))
-      throw Error("Сессия открыта только для чтения");
+      throw Error(msg("This session is read-only"));
     const owner = native && owners.get(native.uid);
     if (queue && ["/compact", "/review"].includes(data.text.trim()))
-      throw Error("Дождись освобождения чата Codex");
+      throw Error(msg("Wait until the Codex chat is free"));
     if (queue && owner?.active && !claude && !data.settings && uuid.test(data.clientId)) {
       const input: Wire[] = [
         ...(data.text.trim() ? [{ type: "text", text: data.text, text_elements: [] }] : []),
@@ -155,13 +166,14 @@ export async function answerMessage(
     if (queue && images.length) {
       const models = await services.codexQuery(modelsFrom);
       if (models.find((m) => m.id === native!.model)?.images === false)
-        throw Error("Модель не принимает изображения");
+        throw Error(msg("This model doesn't accept images"));
     }
     const links = data.chatRefs ?? [];
     if (!validLinks(links)) return refuse(400);
     const linked = links.map(readChat);
     for (const read of linked)
-      if (!(await read())) throw Error("Не удалось найти связанный чат. Выбери источник заново.");
+      if (!(await read()))
+        throw Error(msg("Could not find the linked chat. Choose the source again."));
     if (!queue && streams.has(data)) {
       detached = true;
       return streams.connect(req.url!, data, res);
@@ -219,8 +231,8 @@ export async function answerMessage(
       out.write(
         JSON.stringify({
           error: isWriterError(error as Error)
-            ? "Чат открыт в Codex. Отправь через очередь после обновления."
-            : (error as Error).message.slice(0, 420),
+            ? msg("The chat is open in Codex. Send through the queue after it updates.")
+            : clip((error as Error).message, 420),
         }) + "\n",
       );
   } finally {

@@ -1,6 +1,8 @@
 // TinyASR's WebAssembly behind three calls: push audio, read the words so far,
 // finish. Audio is 16 kHz mono float. A word is { text, start, end, join }.
 
+import type { Language } from "../../shared/i18n/text.ts";
+
 export interface Word {
   text: string;
   start: number;
@@ -86,7 +88,8 @@ export async function voiceEngine({
 
   // The Russian mode also writes English words and whole English sentences.
   // The English mode turns Russian into nonsense.
-  return function listen(language = "ru") {
+  // So the page asks for the language of its interface.
+  return function listen(language: Language) {
     let session = checked((...error) =>
       lend(new TextEncoder().encode(language + "\0"), (code) =>
         x.tinyasr_session_new(model, code, x.tinyasr_clock(), 0, 0, ...error),

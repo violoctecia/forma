@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { question } from "../../shared/reply-format.ts";
 import type { Message, Reference, Step } from "../../shared/types.ts";
 import { save } from "../state.ts";
@@ -83,7 +84,7 @@ export function installHistory(chat: Chat, messages: Message[]) {
         for (let i = 0; i < m.images; i++)
           (sent[index] ??= []).push({
             kind: "image",
-            label: m.images > 1 ? "Изображение " + (i + 1) : "Изображение",
+            label: m.images > 1 ? t("Image {n}", { n: i + 1 }) : t("Image"),
             imageKey: m.imageKey,
             position: i,
             session: chat.session,
@@ -94,7 +95,7 @@ export function installHistory(chat: Chat, messages: Message[]) {
         if (!chat.queued.length) delete chat.queued;
         save();
       }
-      history.push(m.images && q.text === "Изображение" ? "" : q.text, null);
+      history.push(m.images && q.text === t("Image") ? "" : q.text, null);
       models.push(null);
       hasQuestion = true;
     } else if (m.role === "assistant") {
@@ -112,7 +113,7 @@ export function installHistory(chat: Chat, messages: Message[]) {
           ),
       );
       const links = liveDetails.get(m.turnId!);
-      if (links) extras.push({ kind: "artifacts", text: "Вывод и изменения", details: links });
+      if (links) extras.push({ kind: "artifacts", text: t("Output and changes"), details: links });
       models[index] = {
         agent: chat.model,
         messageId: proposal?.id || m.id,

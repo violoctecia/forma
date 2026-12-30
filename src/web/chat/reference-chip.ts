@@ -1,4 +1,5 @@
 // A quote, chat, file or picture attached to a message, sent or not.
+import { t } from "../language.ts";
 import { MessageSquare, Paperclip, X } from "../ui/icons.ts";
 import { btn, el, esc, ic } from "../ui/ui.ts";
 import { get } from "../state.ts";
@@ -24,14 +25,14 @@ export function referenceChip(
     card.append(body);
     card.dataset.tip = quoteTitle(ref);
     if (remove) {
-      card.ariaLabel = "Изменить комментарий к цитате · " + quoteTitle(ref);
+      card.ariaLabel = t("Edit comment on quote · {quote}", { quote: quoteTitle(ref) });
       card.setAttribute("aria-haspopup", "dialog");
-    } else card.ariaLabel = "Цитата " + number + ". " + quoteTitle(ref);
+    } else card.ariaLabel = t("Quote {number}. {quote}", { number, quote: quoteTitle(ref) });
     card.onclick = onOpen!;
     div.append(card);
     if (ref.annotation)
       (remove ? body : div).append(el("quote-comment", esc(ref.annotation), "span"));
-    if (remove) div.append(btn(X, "Убрать из сообщения", remove));
+    if (remove) div.append(btn(X, t("Remove from message"), remove));
     return div;
   }
   const title = ref.kind === "chat" ? get(ref.id)?.title || ref.label : ref.label;
@@ -45,8 +46,8 @@ export function referenceChip(
   div.append(card);
   if (onOpen) {
     card.onclick = onOpen;
-    card.dataset.tip = "Открыть · " + title;
+    card.dataset.tip = t("Open · {title}", { title });
   }
-  if (remove) div.append(btn(X, "Убрать из сообщения", remove));
+  if (remove) div.append(btn(X, t("Remove from message"), remove));
   return div;
 }

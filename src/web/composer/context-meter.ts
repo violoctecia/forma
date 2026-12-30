@@ -1,3 +1,4 @@
+import { language, locale, t } from "../language.ts";
 import { Minimize2 } from "../ui/icons.ts";
 import { clearTip, el, ic } from "../ui/ui.ts";
 import { attachTipPanel } from "../ui/tooltip.ts";
@@ -7,18 +8,21 @@ import { compactContext, compactionBlock, compactionQueued } from "../chat/compa
 import type { Chat } from "../types.ts";
 import "./context-meter.css";
 
-const numbers = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
+const numbers = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 function tokens(count: number) {
-  if (count >= 1_000_000) return numbers.format(count / 1_000_000) + " млн";
-  if (count >= 1000) return numbers.format(count / 1000) + " тыс.";
+  if (count >= 1_000_000) return t("{n}M", { n: numbers.format(count / 1_000_000) });
+  if (count >= 1000) return t("{n}K", { n: numbers.format(count / 1000) });
   return numbers.format(count);
 }
+// A phrase whose {holes} are elements instead of words.
+const filled = (text: string, parts: Record<string, Node>) =>
+  text.split(/\{(\w+)\}/).map((piece, i) => (i % 2 ? parts[piece] : piece));
 
 export function contextMeter(chat: Chat, input: HTMLTextAreaElement) {
   const node = el("usage", '<i aria-hidden="true"></i>', "button");
   node.type = "button";
   const panel = el("context-panel");
-  panel.ariaLabel = "Контекст чата";
+  panel.ariaLabel = t("Chat context");
   const grid = el("context-values");
   const percent = el("context-percent", "", "strong");
   const amount = el("context-amount", "", "strong");
@@ -55,19 +59,20 @@ export function contextMeter(chat: Chat, input: HTMLTextAreaElement) {
     const pct = limit ? Math.round((used! / limit) * 100) : null;
     amount.textContent = tokens(used!);
     if (limit) {
-      percent.textContent = pct + " %";
+      percent.textContent = pct + (language === "ru" ? " %" : "%");
       capacity.textContent = tokens(limit);
       grid.replaceChildren(
-        "Контекст занят на ",
-        percent,
-        " (",
-        amount,
-        " из ",
-        capacity,
-        " токенов)",
+        ...filled(t("{percent} of context used ({amount} of {limit} tokens)"), {
+          percent,
+          amount,
+          limit: capacity,
+        }),
       );
-    } else grid.replaceChildren("Контекст занят на ", amount, " токенов (лимит неизвестен)");
-    label.data = queued ? "Отменить сжатие в очереди" : "Сжать контекст";
+    } else
+      grid.replaceChildren(
+        ...filled(t("{amount} tokens of context used (limit unknown)"), { amount }),
+      );
+    label.data = queued ? t("Cancel queued compaction") : t("Compact context");
     compact.disabled = !!blocked;
     compact.ariaDescription = blocked || null;
     node.ariaLabel = grid.textContent;

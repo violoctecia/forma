@@ -8,6 +8,8 @@ import { claudeOptions } from "../../src/server/claude/claude-options.ts";
 import { codexQuestions, answerCodex } from "../../src/server/codex/codex-input.ts";
 import type { CanUseTool, ElicitationRequest } from "@anthropic-ai/claude-agent-sdk";
 import type { Step, Wire } from "../../src/shared/types.ts";
+import { russian } from "./russian.ts";
+import { msg } from "../../src/shared/i18n/text.ts";
 
 // A page that keeps what it was sent.
 interface Sink extends EventEmitter {
@@ -208,14 +210,26 @@ test("A cut turn remembers whether it was stopped, failed or lost with the serve
     server.connect(null, { clientId: "stop", key: "stop", action: "stop-turn" }, sink());
     assert.equal(why("stop"), "stopped");
     for (const [id, error, reason] of [
-      ["limit", "Лимит Claude Code исчерпан.", "Лимит Claude Code исчерпан."],
-      ["path", "Не открыт /Users/me/x", "error"],
+      [
+        "limit",
+        msg("You've reached the Claude Code limit. Check when it resets."),
+        "Лимит Claude Code исчерпан. Проверь время сброса.",
+      ],
+      ["name", msg("Not a video: {name}", { name: "отпуск.mov" }), "Это не видео: отпуск.mov"],
+      [
+        "command",
+        msg("Claude Code did not close. Type /exit in the terminal."),
+        "Claude Code не закрылся. Введи /exit в терминале.",
+      ],
+      ["path", msg("Not a video: {name}", { name: "/Users/me/x" }), "error"],
+      ["quote", msg("Codex declined the action. {reason}", { reason: 'ran "rm"' }), "error"],
+      ["foreign", "Не открыт файл", "error"],
       ["raw", "exit code 1", "error"],
     ]) {
       const job = start(server, id);
       job.write(JSON.stringify({ error }) + "\n");
       job.end();
-      assert.equal(why(id), reason);
+      assert.equal(russian(why(id)), reason);
     }
     const fine = start(server, "fine");
     fine.write('{"done":true,"session":"claude-fine"}\n');

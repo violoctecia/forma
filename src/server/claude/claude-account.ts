@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { msg } from "../../shared/i18n/text.ts";
 
 export function claudeEnvironment() {
   const env = { ...process.env };
@@ -29,7 +30,7 @@ export async function claudeStatus() {
 // Name the login or the limit only when that is what stopped the answer.
 export function claudeTrouble(status: unknown, kind?: unknown) {
   if (status === 401 || (kind === "authentication_failed" && status !== 403))
-    return "Claude Code требует повторного входа";
+    return msg("Claude Code needs you to sign in again");
   if (status === 429 || kind === "rate_limit")
-    return "Лимит Claude Code исчерпан. Проверь время сброса.";
+    return msg("You've reached the Claude Code limit. Check when it resets.");
 }

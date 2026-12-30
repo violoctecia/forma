@@ -22,6 +22,7 @@ import type { Frame, Settings, Step, Wire } from "../../shared/types.ts";
 import type { ChatLink, ReadMessage } from "../sessions/reply-reader.ts";
 import type { NativeTarget } from "../sessions/session-index.ts";
 import type { AnswerStream } from "../sessions/turn-stream.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 // A follow-up taken into the running session, with the chats it may read.
 interface Offered {
@@ -40,12 +41,14 @@ export async function verifyClaudeBranch(
 ) {
   if (!native) return;
   if (native.branch || native.interactive || native.background)
-    throw Error("Эта ветка доступна только для чтения.");
+    throw Error(msg("This branch is read-only."));
   if (!((native.branches?.length as number) > 1)) return;
   const last = native.messages!.findLast((m) => !m.workOnly && !m.progress);
   const history = await read(native.uid, { dir: native.cwd });
   if (!last || !history.some((m) => m.uuid === last.id))
-    throw Error("Claude Code выбрал другую ветку. Обнови историю перед отправкой.");
+    throw Error(
+      msg("Claude Code selected a different branch. Refresh the history before sending."),
+    );
 }
 
 export async function runClaude(
@@ -61,7 +64,7 @@ export async function runClaude(
   linked?: ChatLink[],
   files?: string,
 ) {
-  if (!(await claudeStatus())) throw Error("Войди в Claude Code через Claude.ai");
+  if (!(await claudeStatus())) throw Error(msg("Sign in to Claude Code with Claude.ai"));
   if (res.destroyed) return;
   const uid = native?.uid || key;
   const compact = text.trim() === "/compact" && !images.length;
@@ -107,7 +110,7 @@ export async function runClaude(
     if (settings) Object.assign(options, claudeSelection(await claudeModels(options), settings));
     if (compact) {
       compactStep = startCompaction(turn.work, undefined, native?.usage?.used);
-      event({ activity: "Сжимаю контекст", liveSteps: turn.work.steps });
+      event({ activity: msg("Compacting context"), liveSteps: turn.work.steps });
     }
     let read = replyReader(native?.messages, text, linked);
     if (!compact) {
@@ -116,7 +119,7 @@ export async function runClaude(
           (args) =>
             read?.(args) ?? {
               isError: true,
-              content: [{ type: "text", text: "Источник недоступен" }],
+              content: [{ type: "text", text: "The source is unavailable." }],
             },
         ),
       };
@@ -132,7 +135,7 @@ export async function runClaude(
       event({
         nextTurn: true,
         ...(carryPrompt && { carryPrompt }),
-        activity: followup || carryPrompt ? "Думаю" : "Продолжаю работу",
+        activity: followup || carryPrompt ? msg("Thinking") : msg("Continuing"),
         ...(followup && { followup: followup.id, accepted: true }),
       });
     }
@@ -179,7 +182,8 @@ export async function runClaude(
         : await next;
       if (done) break;
       if (row.type === "system" && row.subtype?.startsWith("hook_")) continue;
-      if (row.session_id && row.session_id !== uid) throw Error("Claude Code открыл другой чат");
+      if (row.session_id && row.session_id !== uid)
+        throw Error(msg("Claude Code opened a different chat"));
       // Resuming a chat whose background command died first closes that command
       // with an empty turn of its own. The person's message comes right after it.
       if (row.type === "result" && row.origin?.kind === "task-notification" && row.num_turns === 0)
@@ -221,7 +225,8 @@ export async function runClaude(
       }
       if (row.subtype === "task_started" && row.is_backgrounded) background.add(row.task_id);
       if (row.subtype === "task_notification") background.delete(row.task_id);
-      if (row.subtype === "api_retry") event({ activity: "Повторяю запрос · " + row.attempt });
+      if (row.subtype === "api_retry")
+        event({ activity: msg("Retrying the request · {attempt}", { attempt: row.attempt }) });
       if (row.type === "user" && Array.isArray(row.message?.content)) {
         frames.toolResults(row);
       }
@@ -234,18 +239,19 @@ export async function runClaude(
         for (const server of row.mcp_servers ?? [])
           if (["failed", "needs-auth"].includes(server.status))
             event({
-              notice:
-                "Claude Code · MCP " +
-                server.name +
-                (server.status === "needs-auth" ? " требует входа" : " недоступен"),
+              notice: msg(
+                server.status === "needs-auth"
+                  ? "Claude Code · MCP {name} needs you to sign in"
+                  : "Claude Code · MCP {name} is unavailable",
+                { name: server.name },
+              ),
             });
         if (row.permissionMode && row.permissionMode !== options.permissionMode)
           event({
-            notice:
-              "Claude Code применил режим " +
-              row.permissionMode +
-              " вместо " +
-              options.permissionMode,
+            notice: msg("Claude Code applied {actual} mode instead of {expected}", {
+              actual: row.permissionMode,
+              expected: options.permissionMode,
+            }),
           });
         event({
           session: "claude-" + uid,
@@ -266,7 +272,7 @@ export async function runClaude(
         if (row.subtype === "status") {
           if (row.status === "compacting") compactStarted = true;
           if (row.compact_result === "failed")
-            throw Error("Не удалось сжать контекст в Claude Code.");
+            throw Error(msg("Could not compact context in Claude Code."));
           if (row.compact_result === "success") compacted = true;
         }
       }
@@ -284,7 +290,8 @@ export async function runClaude(
         turn.durationMs = row.duration_ms;
         turn.ok = row.subtype === "success" && !row.is_error;
         if (compact && turn.ok && !compacted) {
-          if (compactStarted) throw Error("Claude Code не подтвердил сжатие контекста.");
+          if (compactStarted)
+            throw Error(msg("Claude Code did not confirm that context was compacted."));
           boundaryTimer ??= setTimeout(close, 120000);
           continue;
         }
@@ -331,7 +338,8 @@ export async function runClaude(
       }
     }
     if (compact) {
-      if (!turn.ok || !compacted) throw Error("Claude Code не подтвердил сжатие контекста.");
+      if (!turn.ok || !compacted)
+        throw Error(msg("Claude Code did not confirm that context was compacted."));
       endCompaction(turn.work, undefined, "completed", postTokens);
       event({
         done: true,
@@ -360,7 +368,9 @@ export async function runClaude(
   } catch (error) {
     if (/session is running in the background/i.test((error as Error).message))
       throw Error(
-        "Чат запущен в фоне Claude Code. Для продолжения в Forma останови фоновую сессию.",
+        msg(
+          "This chat is running in the background in Claude Code. Stop the background session to continue in Forma.",
+        ),
       );
     throw error;
   } finally {

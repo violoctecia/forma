@@ -77,8 +77,8 @@ export default async (p: Page) => {
     const hint = chat.locator(".prompt-hint > div");
     await box.waitFor();
     if (agent === "Codex") {
-      await p.locator(".appearance-button").click();
-      const toggle = p.locator(".prompt-settings").getByRole("checkbox", { name: "Codex" });
+      await p.locator(".settings-button").click();
+      const toggle = p.locator("dialog.settings").getByRole("checkbox", { name: "Codex" });
       assert.equal(await toggle.isChecked(), false);
       await toggle.check();
       await p.keyboard.press("Escape");

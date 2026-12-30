@@ -1,3 +1,4 @@
+import { t, tn } from "../language.ts";
 import { live, query } from "../sessions/query.ts";
 import type { Agent, Limit, Subscription } from "../../shared/types.ts";
 
@@ -12,6 +13,12 @@ export function shortestLimit(limits: Limit[], now = Date.now()) {
     if (!result || row.minutes < result.minutes) result = row;
   }
   return result;
+}
+
+export function limitPeriod(minutes: number) {
+  if (!minutes) return t("Limit");
+  if (minutes % 1440 === 0) return tn("days", minutes / 1440);
+  return minutes % 60 === 0 ? tn("hours", minutes / 60) : tn("minutes", minutes);
 }
 
 // "calm" for the indicator, true for the details.

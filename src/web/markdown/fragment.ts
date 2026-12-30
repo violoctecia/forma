@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import DOMPurify from "dompurify";
 import type { Wire } from "../../shared/types.ts";
 import { codeBlock } from "./code-block.ts";
@@ -25,7 +26,7 @@ export function fragment(html: string, citation?: Citation, partial = false) {
   for (const img of part.querySelectorAll("img")) {
     const link = document.createElement("a");
     link.setAttribute("href", img.getAttribute("src") || "");
-    link.textContent = img.alt || "Изображение";
+    link.textContent = img.alt || t("Image");
     link.dataset.picture = "true";
     img.replaceWith(link);
   }

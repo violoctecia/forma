@@ -1,6 +1,7 @@
 import type { Frame, Wire } from "../../shared/types.ts";
 import type { Rpc } from "./codex-spare.ts";
 import type { QueueOwner } from "./native-queue.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 export interface Owner extends QueueOwner {
   cwd: string;
@@ -18,6 +19,6 @@ export async function enqueue(
   const params = { threadId, input, clientUserMessageId };
   const ack = await rpc("thread/queue/add", params);
   if (ack.queuedSubmission?.clientUserMessageId !== clientUserMessageId)
-    throw Error("Не удалось подтвердить очередь. Проверь чат в Codex перед повтором.");
+    throw Error(msg("Could not confirm the queue. Check the chat in Codex before trying again."));
   return { queued: clientUserMessageId, done: true };
 }

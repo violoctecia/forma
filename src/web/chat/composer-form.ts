@@ -1,4 +1,5 @@
 // The message field and its buttons: what a click or a key does right now.
+import { t } from "../language.ts";
 import { localCommand, type suggestions } from "../composer/suggestions.ts";
 import { terminal } from "../terminal/terminal.ts";
 import { ArrowUp, Paperclip, Stop, SquareTerminal } from "../ui/icons.ts";
@@ -43,11 +44,11 @@ export function composerForm(
   { form, bar, q, status, tasks, hints, prediction, context, renderHistory }: ComposerParts,
   { highlight, rename, syncProvider }: ComposerHost,
 ) {
-  const attach = btn(Paperclip, "Прикрепить файл", () => pickImages(), "attach");
+  const attach = btn(Paperclip, t("Attach a file"), () => pickImages(), "attach");
   const shell = terminal(c, form, q, live);
   const send = btn(
     ArrowUp,
-    live ? "Отправить в " + agentName(c) : "Отправить в демо",
+    live ? t("Send to {agent}", { agent: agentName(c) }) : t("Send to demo"),
     () => {
       if (c.queueing || c.loadingImages) return;
       hints?.close();
@@ -71,12 +72,14 @@ export function composerForm(
             s ||
             refs.find((r) => r.annotation)?.annotation ||
             refs.find((r) => r.kind === "image" || r.upload)?.label ||
-            "Изображение"
+            t("Image")
           )
             .replace(/\s+/g, " ")
             .slice(0, 48),
         );
-      const a = live ? "" : "Демо · Сообщение осталось в этом чате. " + c.model + " не подключён.";
+      const a = live
+        ? ""
+        : t("Demo · The message stayed in this chat. {agent} isn't connected.", { agent: c.model });
       const index = (c.history?.length || 0) / 2;
       (c.sent ??= {})[index] = refs;
       const info = live ? { agent: c.model, pending: true } : c.model;
@@ -128,7 +131,7 @@ export function composerForm(
   if (live) bar.insertBefore(voice.button, send);
 
   const pickImages = imageInput(form, q, c, context.add, update);
-  const interrupt = btn(Stop, "Остановить ответ", () => stop(c), "interrupt");
+  const interrupt = btn(Stop, t("Stop answer"), () => stop(c), "interrupt");
   bar.insertBefore(interrupt, send);
   function canQueueNow() {
     return !!(
@@ -145,7 +148,7 @@ export function composerForm(
     interrupt.hidden = !adding || idle;
     const busy = working(c) && !idle && !c.queueing && !adding;
     const reason = idle || busy || adding ? "" : blockReason(c);
-    prediction.render((reason as Holder).owner ? "Написать черновик…" : context.placeholder());
+    prediction.render((reason as Holder).owner ? t("Write a draft…") : context.placeholder());
     renderOptions(reason);
     const ready = shell.ready();
     if (shell.active()) {
@@ -154,7 +157,7 @@ export function composerForm(
         send.dataset.mode = "terminal";
         send.classList.remove("stopping");
         send.innerHTML = ic(SquareTerminal);
-        send.ariaLabel = send.dataset.tip = "Выполнить в терминале";
+        send.ariaLabel = send.dataset.tip = t("Run in terminal");
         send.dataset.key = "";
       }
       send.disabled = !ready || !!c.queueing || !!c.loadingImages;
@@ -170,17 +173,15 @@ export function composerForm(
     }
     if (live) {
       send.ariaLabel = busy
-        ? "Остановить ответ"
+        ? t("Stop answer")
         : queue
-          ? c.model === "Claude"
-            ? "В очередь Claude"
-            : "В очередь Codex"
-          : "Отправить в " + agentName(c);
+          ? t("Queue for {agent}", { agent: c.model })
+          : t("Send to {agent}", { agent: agentName(c) });
       send.dataset.tip =
         !busy && queue
           ? c.model === "Claude"
-            ? "После текущего ответа Claude"
-            : "В очередь Codex · Модель и права из открытого чата"
+            ? t("After Claude's current answer")
+            : t("Queue for Codex · Uses the open chat's model and permissions")
           : send.ariaLabel;
     }
     send.disabled =

@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { Copy } from "../ui/icons.ts";
 import { btn, copyText, dlg, el, modal, note } from "../ui/ui.ts";
 import { picture } from "./pictures.ts";
@@ -26,7 +27,7 @@ export function prepareLink(a: HTMLAnchorElement) {
         ...a.closest(".markdown")!.querySelectorAll<HTMLElement>("[data-heading]"),
       ].find((h) => h.dataset.heading === slug(hash));
       if (destination) destination.scrollIntoView({ block: "nearest" });
-      else note("Заголовок не найден", false);
+      else note(t("Heading not found"), false);
     };
     return;
   }
@@ -62,17 +63,17 @@ export function prepareLink(a: HTMLAnchorElement) {
   a.className = "md-path";
   a.onclick = (e) => {
     e.preventDefault();
-    modal("Файл", "md-file");
+    modal(t("File"), "md-file");
     const box = el("md-file-path");
     box.textContent = path;
     const actions = el("md-file-actions");
     actions.append(
-      btn(Copy, "Скопировать путь", (e) =>
-        copyText(e.currentTarget as HTMLElement, path, "Путь скопирован"),
+      btn(Copy, t("Copy path"), (e) =>
+        copyText(e.currentTarget as HTMLElement, path, t("Path copied")),
       ),
     );
     if (path.startsWith("/") && !path.startsWith("//")) {
-      const open = el("", "Открыть в VS Code", "a");
+      const open = el("", t("Open in VS Code"), "a");
       open.href = "vscode://file" + encodeURI(path).replaceAll("#", "%23").replaceAll("?", "%3F");
       actions.append(open);
     }

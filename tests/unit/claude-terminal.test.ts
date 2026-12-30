@@ -6,6 +6,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { closeClaudeTerminal, closeOrphans } from "../../src/server/claude/claude-terminal.ts";
+import { says } from "./russian.ts";
 
 const uid = "11111111-1111-4111-8111-111111111111";
 
@@ -53,17 +54,17 @@ test("only an idle Claude terminal of this chat is closed", async (t) => {
   await closeClaudeTerminal(dir, uid);
 
   const mine = await open({ status: "busy" });
-  await assert.rejects(closeClaudeTerminal(dir, uid), /занят/);
+  await assert.rejects(closeClaudeTerminal(dir, uid), says(/занят/));
   await mine.save({ status: "shell" });
-  await assert.rejects(closeClaudeTerminal(dir, uid), /занят/);
+  await assert.rejects(closeClaudeTerminal(dir, uid), says(/занят/));
   await mine.save({ status: "idle", procStart: "Mon Jan  1 00:00:00 2024" });
   await assert.rejects(
     closeClaudeTerminal(dir, uid),
-    /не в терминале/,
+    says(/не в терминале/),
     "A reused pid is somebody else's process",
   );
   await mine.save({ status: "idle", entrypoint: "claude-vscode" });
-  await assert.rejects(closeClaudeTerminal(dir, uid), /не в терминале/);
+  await assert.rejects(closeClaudeTerminal(dir, uid), says(/не в терминале/));
   assert.ok(mine.running());
   await mine.save({ status: "idle" });
   const gone = once(mine.proc, "exit");

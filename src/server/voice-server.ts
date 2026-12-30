@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Wire } from "../shared/types.ts";
+import { msg } from "../shared/i18n/text.ts";
 
 // TinyASR by Telegram (GPL-3.0) recognizes speech inside the page. The server
 // only keeps its files. Pinned, so an update never changes them silently.
@@ -50,10 +51,10 @@ export function voiceFiles(
       if (!response.ok) throw Error(String(response.status));
       bytes = Buffer.from(await response.arrayBuffer());
     } catch {
-      throw Error("Не удалось скачать модель для голосового ввода. Проверь интернет");
+      throw Error(msg("Could not download the voice input model. Check your internet connection"));
     }
     if (!valid(name, bytes))
-      throw Error("Модель для голосового ввода скачалась с ошибкой. Попробуй ещё раз");
+      throw Error(msg("The voice input model was damaged during download. Try again"));
     await mkdir(dir, { recursive: true, mode: 0o700 });
     // Rename last: an interrupted write must not look like a finished file.
     await writeFile(path(name) + ".part", bytes, { mode: 0o600 });
@@ -85,7 +86,7 @@ export function voiceFiles(
   return async (data) => {
     if (typeof data.file === "string" && Object.hasOwn(files, data.file)) return read(data.file);
     if (data.download) await Promise.all((await missing()).map(fetched));
-    else if (!data.check) throw Error("Неизвестный запрос");
+    else if (!data.check) throw Error(msg("Unknown request"));
     return { ready: !(await missing()).length };
   };
 }

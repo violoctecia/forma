@@ -33,7 +33,7 @@ export async function sync(chat: Chat): Promise<void> {
         const { start, tail, rows } = result.patch;
         if (!prior || result.patch.base !== base || start + tail > prior.messages.length) {
           snapshots.delete(chat);
-          throw Error("Нужна полная история");
+          throw Error("The full history is needed");
         }
         result.messages = [
           ...prior.messages.slice(0, start),

@@ -158,7 +158,7 @@ export default async (p: Page) => {
       .first()
       .evaluate((n) => getComputedStyle(n).color);
   const before = await color();
-  await p.getByRole("button", { name: "Оформление" }).click();
+  await p.getByRole("button", { name: "Настройки", exact: true }).click();
   await p.getByRole("radio", { name: "Тёмная" }).click();
   await p.keyboard.press("Escape");
   assert.notEqual(await color(), before);

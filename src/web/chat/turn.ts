@@ -1,4 +1,5 @@
 // One turn from sending to the saved answer, and the queued turns that follow it.
+import { t } from "../language.ts";
 import { question } from "../../shared/reply-format.ts";
 import { accessMode, clearApprovals, approvalEvent } from "../composer/access.ts";
 import {
@@ -64,7 +65,7 @@ export async function run(
   jobs.set(chat, controller);
   runningModes.set(chat, mode);
   chat.meter = { start: resume?.start || Date.now() };
-  if (standalone) chat.activity = "Сжимаю контекст";
+  if (standalone) chat.activity = t("Compacting context");
   else delete chat.activity;
   let info: TurnInfo = chat.models![index]!;
   let answer = index * 2 + 1;
@@ -197,7 +198,7 @@ export async function run(
           if (images)
             parts.push({
               kind: "file",
-              label: images === 1 ? "Изображение" : "Изображений · " + images,
+              label: images === 1 ? t("Image") : t("Images · {count}", { count: images }),
             });
           if (parts.length) (chat.sent ??= {})[index] = parts;
           notify(chat, "history");
@@ -289,12 +290,13 @@ export async function run(
     );
     // A prediction may arrive later on the same stream. Keep the composer free.
     await Promise.race([stream, delivered.promise]);
-    if (!completed) throw Error("Соединение с " + agentName(chat) + " прервалось.");
+    if (!completed)
+      throw Error(t("The connection to {agent} was lost.", { agent: agentName(chat) }));
   } catch (error) {
     info.error = controller.signal.aborted
       ? (await stopping)
-        ? "Ответ остановлен"
-        : "Не удалось подтвердить остановку. Проверь историю чата."
+        ? t("Answer stopped")
+        : t("Could not confirm the stop. Check the chat history.")
       : (error as Failure).message;
     if (controller.signal.aborted && !(await stopping)) note(info.error, false);
     if (chat.model === "Codex" && chat.liveSteps?.length) {
@@ -340,7 +342,7 @@ export async function run(
     compacting.delete(chat);
     if (!completed && whenIdle.delete(chat)) {
       sessionStorage.removeItem("forma.compact." + chat.id);
-      note("Сжатие отменено", false);
+      note(t("Compaction canceled"), false);
     }
     jobs.delete(chat);
     update();
@@ -409,7 +411,7 @@ export async function sendFollowup(chat: Chat) {
   const [entry, ...tail] = followups(chat);
   if (!entry || working(chat) || blockReason(chat)) return;
   if (entry.mode !== accessMode(chat))
-    return note("Изменился режим доступа. Проверь очередь Claude.", false);
+    return note(t("The access mode changed. Check the Claude queue."), false);
   storeFollowups(chat, tail);
   const index = chat.history!.length / 2;
   chat.history!.push(entry.text, "");

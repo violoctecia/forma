@@ -6,6 +6,7 @@ import { claudeEnvironment } from "./claude-account.ts";
 import type { Options, PermissionResult } from "@anthropic-ai/claude-agent-sdk";
 import type { AccessMode, InputQuestion, Wire } from "../../shared/types.ts";
 import type { Questions } from "../codex/codex-input.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 export type AskPerson = (
   title: string,
@@ -24,7 +25,7 @@ export async function claudeOptions(
   const permissionMode = (
     { ask: "default", edit: "acceptEdits", auto: "auto", full: "bypassPermissions" } as const
   )[mode];
-  if (!validAccess(mode)) throw Error("Неизвестный режим Claude");
+  if (!validAccess(mode)) throw Error(msg("Unknown Claude mode"));
   const { stdout } = await promisify(execFile)("/usr/bin/which", ["claude"]);
   const env = claudeEnvironment();
 
@@ -89,7 +90,7 @@ export async function claudeOptions(
     },
     canUseTool: async (name, input, { signal, toolUseID }) => {
       if (name === "AskUserQuestion") {
-        const denied: PermissionResult = { behavior: "deny", message: "Вопрос пропущен" };
+        const denied: PermissionResult = { behavior: "deny", message: "The question was skipped." };
         if (!questions || signal?.aborted || !Array.isArray(input.questions)) return denied;
         const key = Symbol(),
           cancel = () => questions.cancel(key);
@@ -132,7 +133,7 @@ export async function claudeOptions(
         )
       )
         return { behavior: "allow", updatedInput: input };
-      return { behavior: "deny", message: "Действие не разрешено в Forma." };
+      return { behavior: "deny", message: "The action was not allowed in Forma." };
     },
   } satisfies Options;
 }

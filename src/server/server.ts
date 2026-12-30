@@ -7,6 +7,7 @@ import { createServices, type Services } from "./services.ts";
 import { sessionAction } from "./session-actions.ts";
 import { uuid } from "./sessions/journal.ts";
 import { answerMessage } from "./turn-request.ts";
+import { clip, msg } from "../shared/i18n/text.ts";
 
 // The part of the Vite server that Forma needs, in dev and in preview.
 export interface Host {
@@ -55,7 +56,7 @@ async function receiveVideo(files: string, req: IncomingMessage, res: ServerResp
       res.writeHead(400).end(
         JSON.stringify({
           error: (error as NodeJS.ErrnoException).code
-            ? "Не удалось сохранить видео"
+            ? msg("Could not save the video")
             : (error as Error).message,
         }) + "\n",
       );
@@ -73,7 +74,7 @@ export function bridge(server: Host): void {
   const root = server.config.root;
   const dir = resolve(process.env.FORMA_DATA_DIR || join(root, "..", ".forma-local"));
   if (dir === root || dir.startsWith(root + "/"))
-    throw Error("Данные Forma должны находиться вне каталога сайта");
+    throw Error("The Forma data folder must be outside the site folder");
   const services = createServices(root, dir);
   server.httpServer?.once("close", services.close);
   server.middlewares.use(async (req: IncomingMessage, res: ServerResponse, next) => {
@@ -100,8 +101,8 @@ export function bridge(server: Host): void {
         res.end(
           JSON.stringify({
             error: history
-              ? "Не удалось прочитать историю сессии"
-              : (error as Error).message.slice(0, 420),
+              ? msg("Could not read the session history")
+              : clip((error as Error).message, 420),
           }) + "\n",
         );
       return;

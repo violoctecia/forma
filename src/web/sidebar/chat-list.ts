@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { api, beginDrag, chatId, endDrag, paneFor, show, syncDock } from "../layout/dock.ts";
 import { draft, get, ordered, projectArchived, projects, save, st } from "../state.ts";
 import type { Chat } from "../types.ts";
@@ -29,6 +30,9 @@ const nav = $("nav");
 let host: ListHost;
 
 export const compact = () => document.body.classList.contains("compact");
+// The mark of a draft is only a small icon in the row.
+export const rowLabel = (c: Chat) =>
+  draft(c) ? t("{title} · Draft", { title: c.title }) : c.title;
 export function highlight() {
   if (!api) return;
   const selected = chatId(api.activePanel);
@@ -40,7 +44,7 @@ export function highlight() {
     b.classList.toggle("draft", draft(c));
     const current = selected === c.id ? "true" : "false";
     if (b.ariaCurrent !== current) b.ariaCurrent = current;
-    const title = c.title + (draft(c) ? " · Черновик" : "");
+    const title = rowLabel(c);
     if (b.ariaLabel !== title) b.ariaLabel = title;
   }
   const project = get(selected)?.project;
@@ -93,8 +97,8 @@ function createRow(c: Chat) {
   b.ondragend = endDrag;
   const controls = el("thread-actions");
   controls.append(
-    btn(isPin ? PinOff : Pin, isPin ? "Открепить" : "Закрепить в проекте", () => host.pin(c)),
-    btn(Archive, "В архив", () => host.archive(c)),
+    btn(isPin ? PinOff : Pin, isPin ? t("Unpin") : t("Pin in project"), () => host.pin(c)),
+    btn(Archive, t("Archive"), () => host.archive(c)),
   );
   line.append(b, controls);
   return line;
@@ -104,8 +108,8 @@ function projectMenu(anchor: HTMLElement, p: string) {
     anchor,
     [
       p,
-      { icon: Plus, text: "Новый чат", run: () => host.create(p) },
-      { icon: Archive, text: "Проект в архив", run: () => host.archiveProject(p) },
+      { icon: Plus, text: t("New chat"), run: () => host.create(p) },
+      { icon: Archive, text: t("Archive project"), run: () => host.archiveProject(p) },
       "",
       ...ordered(p).map((c) => ({
         icon: st.pin.includes(c.id) ? Pin : MessageSquare,
@@ -139,7 +143,7 @@ export function syncProjects(rail: boolean) {
   for (const list of nav.querySelectorAll<HTMLElement>(".project-chats")) syncProject(list, rail);
 }
 const expanded = new Set<string>();
-const navLabel = el("label", "<span>Проекты</span>");
+const navLabel = el("label", "<span>" + t("Projects") + "</span>");
 export const sections = new Map<string, { h: HTMLElement; list: HTMLElement }>();
 function createSection(p: string) {
   const h = el("project");
@@ -160,8 +164,8 @@ function createSection(p: string) {
   b.append(el("arrow", ic(ChevronDown, 13), "span"));
   h.append(
     b,
-    btn(Archive, "Проект в архив", () => host.archiveProject(p), "add put-away"),
-    btn(Plus, "Новый чат · " + p, () => host.create(p), "add"),
+    btn(Archive, t("Archive project"), () => host.archiveProject(p), "add put-away"),
+    btn(Plus, t("New chat · {project}", { project: p }), () => host.create(p), "add"),
   );
   return { h, list };
 }
@@ -188,7 +192,7 @@ export function renderNav() {
     if (visible.length < chats.length || expanded.has(p)) {
       const more = btn(
         null,
-        expanded.has(p) ? "Свернуть список" : "Показать все чаты",
+        expanded.has(p) ? t("Show fewer chats") : t("Show all chats"),
         () => {
           if (expanded.has(p)) expanded.delete(p);
           else expanded.add(p);
@@ -198,7 +202,9 @@ export function renderNav() {
       );
       // The tooltip repeated the text and covered the last chat.
       delete more.dataset.tip;
-      more.textContent = expanded.has(p) ? "Свернуть" : "Ещё " + (chats.length - visible.length);
+      more.textContent = expanded.has(p)
+        ? t("Show less")
+        : t("{count} more", { count: chats.length - visible.length });
       nodes.push(more);
     }
     arrange(list.firstElementChild!, nodes);
@@ -210,5 +216,6 @@ export function renderNav() {
 }
 export function mountChatList(actions: ListHost) {
   host = actions;
-  navLabel.append(btn(FolderPlus, "Открыть проект", host.openProject, "add"));
+  nav.ariaLabel = t("Chats");
+  navLabel.append(btn(FolderPlus, t("Open project"), host.openProject, "add"));
 }

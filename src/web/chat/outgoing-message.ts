@@ -1,3 +1,4 @@
+import { language } from "../language.ts";
 import { formatReply } from "../../shared/reply-format.ts";
 import { fileText } from "../composer/attachments.ts";
 import { get } from "../state.ts";
@@ -13,14 +14,14 @@ export async function message(text: string, refs: Reference[]) {
       if (ref.kind === "chat") {
         const title = JSON.stringify(ref.label || get(ref.id)?.title || ref.id);
         return (
-          "Чат " +
+          "Chat " +
           title +
           (linkId(ref)
             ? ' · read_message(message_id="chat:' + ++number + '")'
-            : " · история недоступна")
+            : " · history unavailable")
         );
       }
-      return "Выбранная иконка\n" + ref.label;
+      return "Selected icon\n" + ref.label;
     });
   const other = context
     .map((part) =>
@@ -31,5 +32,5 @@ export async function message(text: string, refs: Reference[]) {
     )
     .join("\n\n");
   const request = [other, ...(await fileText(refs)), text].filter(Boolean).join("\n\n");
-  return formatReply(refs, request);
+  return formatReply(refs, request, language);
 }

@@ -1,11 +1,13 @@
+import type { Text } from "./i18n/text.ts";
 import type { AccessMode } from "./types.ts";
 
 export const defaultAccess: AccessMode = "full";
-export const accessLabels: Record<AccessMode, string> = {
-  ask: "С подтверждением",
-  edit: "Правки проекта",
-  auto: "Автопроверка",
-  full: "Полный доступ",
+// Keys of the dictionary: the page translates them.
+export const accessLabels: Record<AccessMode, Text> = {
+  ask: "Ask for approval",
+  edit: "Project edits",
+  auto: "Auto review",
+  full: "Full access",
 };
 export const validAccess = (value: unknown): value is AccessMode =>
   typeof value === "string" && Object.hasOwn(accessLabels, value);

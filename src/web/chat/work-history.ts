@@ -1,3 +1,4 @@
+import { language, locale, type Language, t, tn } from "../language.ts";
 import { workPatch } from "./work-patch.ts";
 import { standalone } from "../../shared/codex-progress.ts";
 import {
@@ -60,33 +61,27 @@ const icons: Record<string, Icon | undefined> = {
   image: Images,
 };
 function heading(ms: number | undefined) {
-  if (!Number.isFinite(ms)) return "Ход работы";
-  if (ms! < 1000) return "Работал меньше секунды";
+  if (!Number.isFinite(ms)) return t("Work log");
+  if (ms! < 1000) return t("Worked for less than a second");
   const seconds = Math.round(ms! / 1000);
-  return (
-    "Работал " +
-    [
-      Math.floor(seconds / 3600) && Math.floor(seconds / 3600) + " ч",
-      Math.floor(seconds / 60) % 60 && (Math.floor(seconds / 60) % 60) + " мин",
-      seconds % 60 && (seconds % 60) + " с",
-    ]
-      .filter(Boolean)
-      .join(" ")
-  );
+  const h = Math.floor(seconds / 3600),
+    m = Math.floor(seconds / 60) % 60,
+    s = seconds % 60;
+  const time = [h && t("{h}h", { h }), m && t("{m}m", { m }), s && t("{s}s", { s })];
+  return t("Worked for {time}", { time: time.filter(Boolean).join(" ") });
 }
 
-const number = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
-const plural = new Intl.PluralRules("ru-RU");
+const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 function outputLabel(count: number | undefined) {
   if (!(count! > 0)) return "";
-  const unit = ({ one: "токен", few: "токена", many: "токенов" } as Record<string, string>)[
-    plural.select(count!)
-  ];
-  const short = count! >= 1000 ? number.format(count! / 1000) + "k токенов" : count + " " + unit;
+  const short =
+    count! >= 1000
+      ? t("{count}k tokens", { count: number.format(count! / 1000) })
+      : tn("tokens", count!);
   return " · ↓ " + short;
 }
 function exactOutput(count: number) {
-  return "Выходные токены за этот ответ — " + number.format(count);
+  return t("Output tokens for this answer: {count}", { count: number.format(count) });
 }
 
 export function workHistory(work: Work, onToggle: () => void, session?: string) {
@@ -125,48 +120,52 @@ export function workHistory(work: Work, onToggle: () => void, session?: string) 
   return section;
 }
 
+// An activity can also be the agent's own words, so it is matched by its text.
+const activityIcons: Record<Language, [RegExp, Icon][]> = {
+  en: [
+    [/browser/i, AppWindow],
+    [/agent/i, Users],
+    [/\b(?:watch|monitor)/i, Activity],
+    [/\b(?:commands?|tests?|build|building)\b/i, Terminal],
+    [/\b(?:compact|context)/i, Minimize2],
+    [/\b(?:image|picture|screenshot)/i, Images],
+    [/\b(?:files?|structure)\b/i, FileText],
+    [/\bsearch/i, Search],
+    [/\b(?:chang|edit)/i, Pencil],
+  ],
+  ru: [
+    [/браузер/i, AppWindow],
+    [/агент/i, Users],
+    [/отслежива/i, Activity],
+    [/команд|тест|сборк/i, Terminal],
+    [/сжима|контекст/i, Minimize2],
+    [/изображ/i, Images],
+    [/файл|структур/i, FileText],
+    [/ищу|поиск/i, Search],
+    [/измен/i, Pencil],
+  ],
+};
 export function activityIcon(text: string) {
-  if (text === "Думаю") return "";
-  const icon = /браузер/i.test(text)
-    ? AppWindow
-    : /агент/i.test(text)
-      ? Users
-      : /отслежива/i.test(text)
-        ? Activity
-        : /команд|тест|сборк/i.test(text)
-          ? Terminal
-          : /сжима|контекст/i.test(text)
-            ? Minimize2
-            : /изображ/i.test(text)
-              ? Images
-              : /файл|структур/i.test(text)
-                ? FileText
-                : /ищу|поиск/i.test(text)
-                  ? Search
-                  : /измен/i.test(text)
-                    ? Pencil
-                    : SquareEqual;
-  return ic(icon, 16);
+  if (text === t("Thinking")) return "";
+  const known = activityIcons[language].find(([words]) => words.test(text));
+  return ic(known?.[1] ?? SquareEqual, 16);
 }
 
 function compactLabel(step: Step) {
-  if (step.status === "running") return "Сжатие контекста · Это может занять несколько минут";
+  if (step.status === "running") return t("Compacting context · This can take a few minutes");
   if (!Number.isFinite(step.before) || !Number.isFinite(step.after)) return step.text;
-  return (
-    step.text +
-    " · " +
-    number.format(step.before!) +
-    " → " +
-    number.format(step.after!) +
-    " токенов"
-  );
+  return t("{label} · {before} → {after} tokens", {
+    label: step.text,
+    before: number.format(step.before!),
+    after: number.format(step.after!),
+  });
 }
 
 function planRow(row: HTMLElement, step: Step) {
   const plan = el("work-plan", "", "details");
   const summary = el("", ic(ListChecks, 16), "summary");
   const done = step.plan!.filter((s) => s.status === "completed").length;
-  summary.append("План · " + done + " из " + step.plan!.length);
+  summary.append(t("Plan · {done} of {total}", { done, total: step.plan!.length }));
   summary.insertAdjacentHTML("beforeend", ic(ChevronRight, 14));
   const list = el("work-details", "", "ol");
   for (const entry of step.plan!) {
@@ -185,16 +184,11 @@ function planRow(row: HTMLElement, step: Step) {
 }
 function caption(step: Pick<Step, "text"> & Partial<Step>) {
   const n = step.count || 1;
-  const form = ({ one: 0, few: 1, many: 2 } as Record<string, number>)[plural.select(n)];
-  if (step.kind === "image")
-    return "Просмотрено " + n + " " + ["изображение", "изображения", "изображений"][form];
-  if (!step.description && step.text === "Запуск команды" && !step.failed)
-    return "Выполнил " + n + " " + ["команду", "команды", "команд"][form];
-  return (
-    (step.description || step.text) +
-    (n > 1 ? " × " + n : "") +
-    (step.failed && step.kind !== "notice" ? " · ошибка" : "")
-  );
+  if (step.kind === "image") return tn("images viewed", n);
+  if (!step.description && step.text === t("Run a command") && !step.failed)
+    return tn("commands run", n);
+  const label = (step.description || step.text) + (n > 1 ? " × " + n : "");
+  return step.failed && step.kind !== "notice" ? t("{label} · failed", { label }) : label;
 }
 
 function gallery(step: Step, session: string) {
@@ -205,7 +199,7 @@ function gallery(step: Step, session: string) {
   const strip = el("work-thumbs");
   group.append(title, strip);
   group.open = true;
-  strip.textContent = "Загружаю превью…";
+  strip.textContent = t("Loading preview…");
   async function load() {
     for (const delay of step.preview ? [0] : [350, 900, 1800]) {
       if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
@@ -226,7 +220,7 @@ function gallery(step: Step, session: string) {
       strip.replaceChildren();
       for (const [i, url] of images.entries()) {
         const image = new Image();
-        image.alt = "Изображение " + (i + 1);
+        image.alt = t("Image {number}", { number: i + 1 });
         image.src = url;
         const button = el("", "", "button");
         button.append(image);
@@ -238,7 +232,7 @@ function gallery(step: Step, session: string) {
       }
     })
     .catch(() => {
-      strip.textContent = "Превью недоступно";
+      strip.textContent = t("Preview unavailable");
     });
   return group;
 }
@@ -259,11 +253,11 @@ function groups(steps: Step[]) {
 // Between tool calls the provider can report an idle state without a new
 // action. Keep the last visible step until a more specific update arrives.
 const idleActivity = new Set<Now>([
-  "Изучаю результат",
-  "Изучаю результат команды",
-  "Изучаю результаты поиска",
-  "Продолжаю работу",
-  "Думаю",
+  t("Reviewing the result"),
+  t("Reviewing the command output"),
+  t("Reviewing the search results"),
+  t("Continuing"),
+  t("Thinking"),
 ]);
 
 function describe(actions: Step[], latestOnly: boolean): [icon: Icon | undefined, title: string] {
@@ -274,19 +268,18 @@ function describe(actions: Step[], latestOnly: boolean): [icon: Icon | undefined
   if (last.kind === "browser") return [AppWindow, last.heading || last.description || last.text];
   if (last.heading || last.description) return [icons[last.kind], last.heading || caption(last)];
   const heading = actions.findLast((step) => step.heading && !step.browserDone)?.heading;
-  if (heading && last.text === "Запуск команды") return [icons[last.kind] || BookOpen, heading];
+  if (heading && last.text === t("Run a command")) return [icons[last.kind] || BookOpen, heading];
   const count = actions.reduce((n, s) => n + (s.count || 1), 0);
   if (actions.length === 1) return [icons[last.kind], caption(last)];
   if (
     actions[0].kind === "read" &&
     actions[0].count === 1 &&
-    actions.slice(1).every((a) => a.kind === "command" && a.text === "Запуск команды")
+    actions.slice(1).every((a) => a.kind === "command" && a.text === t("Run a command"))
   )
-    return [Terminal, "Прочитал 1 файл · " + caption({ text: "Запуск команды", count: count - 1 })];
+    return [Terminal, t("Read 1 file · {commands}", { commands: tn("commands run", count - 1) })];
   if (actions.every((s) => ["search", "read", "command"].includes(s.kind)))
-    return [Terminal, caption({ text: "Запуск команды", count })];
-  const form = ({ one: 0, few: 1, many: 2 } as Record<string, number>)[plural.select(count)];
-  return [icons[last.kind], count + " " + ["действие", "действия", "действий"][form]];
+    return [Terminal, tn("commands run", count)];
+  return [icons[last.kind], tn("actions", count)];
 }
 
 // The output of one action, while the server still keeps it.
@@ -300,8 +293,8 @@ function detailLink({ key, label }: StepDetail) {
   button.type = "button";
   button.textContent = label!;
   button.onclick = async () => {
-    modal("Подробности действия", "work-output");
-    const code = el("", "Загружаю…", "pre");
+    modal(t("Action details"), "work-output");
+    const code = el("", t("Loading output…"), "pre");
     dlg.append(code);
     async function refresh() {
       if (!dlg.open || !code.isConnected) return;
@@ -312,15 +305,15 @@ function detailLink({ key, label }: StepDetail) {
         });
         const atBottom = code.scrollHeight - code.scrollTop - code.clientHeight < 20;
         const text = detail
-          ? (detail.truncated ? "… начало пропущено\n" : "") + detail.text
-          : "Срок хранения вывода истёк.";
+          ? (detail.truncated ? t("… beginning omitted") + "\n" : "") + detail.text
+          : t("The output is no longer stored.");
         if (code.textContent !== text) {
           code.textContent = text;
           if (atBottom) code.scrollTop = code.scrollHeight;
         }
         if (detail?.active) setTimeout(refresh, 750);
       } catch {
-        code.textContent = "Не удалось загрузить вывод.";
+        code.textContent = t("Could not load the output.");
       }
     }
     await refresh();
@@ -416,7 +409,7 @@ export function timeline(session?: string) {
             row.append(code);
           }
         }
-        row.append(el("", "· сводка", "small"));
+        row.append(el("", t("· summary"), "small"));
       } else if (step.kind === "background") {
         const done = step.status === "completed";
         row.classList.toggle("completed-task", done);
@@ -467,26 +460,23 @@ export function turnMeter() {
     timer: ReturnType<typeof setTimeout> | undefined;
   function duration(since: number) {
     const elapsed = Math.max(0, Math.floor((Date.now() - since) / 1000));
-    const hours = Math.floor(elapsed / 3600),
-      minutes = Math.floor(elapsed / 60) % 60;
-    return (
-      (hours ? hours + " ч " : "") +
-      (minutes || hours ? minutes + " мин " : "") +
-      (elapsed % 60) +
-      " с"
-    );
+    const h = Math.floor(elapsed / 3600),
+      m = Math.floor(elapsed / 60) % 60,
+      s = elapsed % 60;
+    if (h) return t("{h}h {m}m {s}s", { h, m, s });
+    return m ? t("{m}m {s}s", { m, s }) : t("{s}s", { s });
   }
   function tick() {
     // Most actions take a moment. Only a long one needs its own clock.
     const long = step && Date.now() - step.start >= 10000;
-    const value =
-      "(" +
-      (long
-        ? (step!.command ? "команда " : "шаг ") + duration(step!.start) + " · всего\u00a0"
-        : "") +
-      duration(start!) +
-      tokenText +
-      ")";
+    const total = duration(start!);
+    const times = long && { time: duration(step!.start), total };
+    const clock = !times
+      ? total
+      : step!.command
+        ? t("command {time} · total {total}", times)
+        : t("step {time} · total {total}", times);
+    const value = "(" + clock + tokenText + ")";
     if (node.textContent !== value) node.textContent = value;
     timer = setTimeout(tick, 1000 - (Math.max(0, Date.now() - start!) % 1000));
   }
@@ -509,7 +499,7 @@ export function turnMeter() {
       return;
     step = meter!.step;
     node.dataset.output = String(count);
-    node.dataset.tip = count! > 0 ? exactOutput(count!) : "Время с начала ответа";
+    node.dataset.tip = count! > 0 ? exactOutput(count!) : t("Time since the answer started");
     start = meter!.start;
     tokenText = next;
     clearTimeout(timer);

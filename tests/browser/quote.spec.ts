@@ -36,6 +36,7 @@ export default async (p: Page) => {
   await p.locator("footer button").last().click();
   assert.equal(await reply.count(), 0);
   assert.equal(await p.evaluate(() => getSelection()!.toString()), "");
+  await p.keyboard.press("Escape");
   await selectPhrase();
   await reply.click();
   assert.ok(await field.evaluate((q) => q === document.activeElement));

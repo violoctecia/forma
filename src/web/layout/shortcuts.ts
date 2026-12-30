@@ -6,8 +6,6 @@ import { api, chatId, maximize } from "./dock.ts";
 export function mountShortcuts(toggleSidebar: () => void) {
   window.addEventListener("keydown", (e) => {
     if (dlg.open || e.isComposing || e.defaultPrevented) return;
-    const settings = document.querySelector<HTMLElement>(".appearance-popup:popover-open");
-    if (settings && e.key === "Escape") return;
     if (
       e.key === "Escape" &&
       api.hasMaximizedGroup() &&
@@ -36,7 +34,6 @@ export function mountShortcuts(toggleSidebar: () => void) {
     if (fn) {
       e.preventDefault();
       if (!e.repeat) {
-        settings?.hidePopover();
         closeMenu();
         fn();
       }

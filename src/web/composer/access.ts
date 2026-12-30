@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { renderQuestions } from "./codex-input.ts";
 import { el, btn, note } from "../ui/ui.ts";
 import { query } from "../sessions/query.ts";
@@ -17,7 +18,7 @@ export function accessMode(chat: Chat): AccessMode {
   return validAccess(chat.access) ? chat.access : projectAccess(chat);
 }
 export function setAccess(chat: Chat, mode: string, project = false) {
-  if (mode && !validAccess(mode)) throw Error("Неизвестный режим доступа");
+  if (mode && !validAccess(mode)) throw Error(t("Unknown access mode"));
   if (project) {
     (st.projectAccess ??= {})[scope(chat)] = mode as AccessMode;
     for (const other of st.chats)
@@ -39,7 +40,7 @@ export function clearApprovals(chat: Chat) {
 export function approvalPanel(chat: Chat, status: HTMLElement) {
   const panel = el("permission-panel");
   panel.setAttribute("role", "region");
-  panel.ariaLabel = "Запрос разрешения";
+  panel.ariaLabel = t("Permission request");
   panel.hidden = true;
   status.before(panel);
   let shown: Approval | undefined;
@@ -57,21 +58,21 @@ export function approvalPanel(chat: Chat, status: HTMLElement) {
     panel.dataset.request = item.id;
     panel.classList.toggle("codex-input", !!item.questions);
     if (item.questions) return renderQuestions(panel, item);
-    panel.ariaLabel = "Запрос разрешения";
+    panel.ariaLabel = t("Permission request");
     const title = el("", "", "strong"),
       detail = el("", "", "pre");
     title.textContent = item.title!;
     detail.textContent = item.detail!;
     const actions = el("permission-actions");
     for (const allow of [false, true]) {
-      const label = allow ? "Разрешить" : "Отклонить";
+      const label = allow ? t("Allow") : t("Deny");
       const button = btn(null, label, async () => {
         for (const b of actions.children as HTMLCollectionOf<HTMLButtonElement>) b.disabled = true;
         try {
           await query({ action: "approval", id: item.id, allow });
         } catch {
           if (shown !== item) return;
-          note("Не удалось подтвердить решение. Проверь состояние запроса.", false);
+          note(t("Could not confirm the decision. Check the request."), false);
           for (const b of actions.children as HTMLCollectionOf<HTMLButtonElement>)
             b.disabled = false;
         }

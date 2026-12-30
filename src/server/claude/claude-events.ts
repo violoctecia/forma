@@ -1,4 +1,5 @@
 import type { Step, Wire } from "../../shared/types.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 export interface Hunk {
   oldStart: number;
@@ -48,10 +49,10 @@ export function taskEvent(row: Wire): Step | undefined {
     status = /<status>(\w+)<\/status>/.exec(text)?.[1];
   }
   const text = new Map([
-    ["completed", "Фоновая задача завершена"],
-    ["failed", "Ошибка фоновой задачи"],
-    ["stopped", "Фоновая задача остановлена"],
-    ["killed", "Фоновая задача прервана"],
+    ["completed", msg("Background task completed")],
+    ["failed", msg("Background task failed")],
+    ["stopped", msg("Background task stopped")],
+    ["killed", msg("Background task interrupted")],
   ]).get(status);
   if (text) return { kind: "background", text, failed: status === "failed", status };
 }

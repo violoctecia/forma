@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { Reply } from "../ui/icons.ts";
 import { btn, clearTip, feedViewport } from "../ui/ui.ts";
 import { capture, locate } from "./annotations.ts";
@@ -63,8 +64,8 @@ export function mountQuoteAction(
 ) {
   const controller = new AbortController();
   const { signal } = controller;
-  const button = btn(Reply, "Ответить", choose, "selection-reply");
-  button.append("Ответить");
+  const button = btn(Reply, t("Reply"), choose, "selection-reply");
+  button.append(t("Reply"));
   delete button.dataset.tip;
   let selecting = false;
   let ranges: Range[] | null | undefined;

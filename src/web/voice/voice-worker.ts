@@ -1,11 +1,14 @@
+import { msg, type Language } from "../../shared/i18n/text.ts";
 import { voiceEngine, type Word } from "./voice-engine.ts";
 
 export interface VoiceRequest {
   id: number;
   type: "start" | "audio" | "finish" | "cancel";
   pcm?: Float32Array;
+  language: Language;
 }
-// The words so far, the final words, or an error that ends every take.
+// The words so far, the final words, or an error that ends every take. The page
+// puts the error into its language: the worker cannot read the setting.
 export interface VoiceReply {
   id?: number;
   words?: Word[];
@@ -23,7 +26,7 @@ async function file(name: string) {
   if (!response.ok || response.headers.get("Content-Type") !== "application/octet-stream")
     throw Error(
       (await response.json().catch(() => ({}))).error ||
-        "Не удалось загрузить модель для голосового ввода",
+        msg("Could not load the voice input model"),
     );
   const body =
     name === "wasm" ? response.body : response.body!.pipeThrough(new DecompressionStream("gzip"));
@@ -40,10 +43,10 @@ let queue: Promise<unknown> = engine.catch(() => {});
 onmessage = ({ data }: MessageEvent<VoiceRequest>) => {
   queue = queue.then(() => handle(data));
 };
-async function handle({ id, type, pcm }: VoiceRequest) {
+async function handle({ id, type, pcm, language }: VoiceRequest) {
   try {
     const listen = await engine;
-    if (type === "start") takes.set(id, listen());
+    if (type === "start") takes.set(id, listen(language));
     const take = takes.get(id);
     if (!take) return;
     if (type === "audio") return postMessage({ id, words: take.push(pcm!) } satisfies VoiceReply);

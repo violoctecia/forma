@@ -1,3 +1,5 @@
+import { t, tn } from "../language.ts";
+import type { Plural } from "../../shared/i18n/text.ts";
 import {
   Activity,
   ArrowLeft,
@@ -12,20 +14,20 @@ import { hoverPopover } from "../ui/hover-gap.ts";
 import type { AccessMode, Task, TaskKind } from "../../shared/types.ts";
 import "./task-indicator.css";
 
-const kinds: Record<TaskKind, [icon: Icon, one: string, few: string, many: string]> = {
-  terminal: [SquareTerminal, "терминал", "терминала", "терминалов"],
-  waiting: [Users, "агент", "агента", "агентов"],
-  agent: [Users, "субагент", "субагента", "субагентов"],
-  monitor: [Activity, "наблюдение", "наблюдения", "наблюдений"],
+const kinds: Record<TaskKind, [icon: Icon, word: Plural]> = {
+  terminal: [SquareTerminal, "terminals"],
+  waiting: [Users, "agents"],
+  agent: [Users, "subagents"],
+  monitor: [Activity, "monitors"],
 };
-const plural = new Intl.PluralRules("ru");
-const title = "Активные задачи";
+const title = t("Active tasks");
 
 function elapsed(start: number) {
   const seconds = Math.max(0, Math.floor((Date.now() - start) / 1000));
   const minutes = Math.floor(seconds / 60);
-  if (minutes >= 60) return Math.floor(minutes / 60) + " ч " + (minutes % 60) + " мин";
-  return (minutes ? minutes + " мин " : "") + (seconds % 60) + " с";
+  if (minutes >= 60) return t("{h}h {m}m", { h: Math.floor(minutes / 60), m: minutes % 60 });
+  const s = seconds % 60;
+  return minutes ? t("{m}m {s}s", { m: minutes, s }) : t("{s}s", { s });
 }
 
 // One status line per composer. Only an open list needs a running clock.
@@ -132,12 +134,12 @@ export function taskIndicator(root: HTMLElement, form: HTMLElement) {
     const parts: HTMLElement[] = [],
       labels: string[] = [],
       items: HTMLElement[] = [];
-    for (const [kind, [icon, one, few, many]] of Object.entries(kinds)) {
-      const group = tasks!.filter((t) => t.kind === kind);
+    for (const [kind, [icon, word]] of Object.entries(kinds)) {
+      const group = tasks!.filter((task) => task.kind === kind);
       if (!group.length) continue;
       const count = kind === "waiting" ? group[0].count! : group.length;
-      const word = ({ one, few, many } as Record<string, string>)[plural.select(count)];
-      labels.push(count + " " + word);
+      const counted = tn(word, count);
+      labels.push(counted);
       const part = el(
         "task-count task-" + kind,
         kind === "waiting" ? ic(ArrowLeft, 13) : "",
@@ -146,19 +148,14 @@ export function taskIndicator(root: HTMLElement, form: HTMLElement) {
       part.append(
         el("task-symbol", ic(icon, 13), "span"),
         String(count),
-        el("task-word", " " + word, "span"),
+        // A narrow pane hides the word and keeps the number.
+        el("task-word", counted.slice(String(count).length), "span"),
       );
       parts.push(part);
       for (const [i, task] of group.entries()) {
         const li = el("", ic(icon, 15), "li");
         const label = el("", "", "span");
-        label.textContent =
-          kind === "waiting"
-            ? count +
-              " " +
-              word +
-              (word === one ? " ждёт ввода в другой сессии" : " ждут ввода в других сессиях")
-            : task.label!;
+        label.textContent = kind === "waiting" ? tn("agents waiting", count) : task.label!;
         if (task.number) label.append(" ", task.number);
         else if (count > 1 && group.some((other) => other !== task && other.label === task.label))
           label.append(" " + (i + 1));
@@ -174,9 +171,9 @@ export function taskIndicator(root: HTMLElement, form: HTMLElement) {
     button.dataset.groups = String(parts.length);
     if (accessLabels[mode!]) {
       const access = el("task-mode", ic(ChevronsRight, 14), "span");
-      access.append(accessLabels[mode!]);
+      access.append(t(accessLabels[mode!]));
       parts.unshift(access);
-      labels.unshift(accessLabels[mode!]);
+      labels.unshift(t(accessLabels[mode!]));
     }
     button.ariaLabel = title + " · " + labels.join(", ");
     button.replaceChildren(...parts);

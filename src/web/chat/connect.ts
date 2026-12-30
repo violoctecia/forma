@@ -1,4 +1,5 @@
 // The first contact with the server, and what a reload interrupted.
+import { t } from "../language.ts";
 import { note } from "../ui/ui.ts";
 import { st } from "../state.ts";
 import { connection } from "../sessions/connection.ts";
@@ -17,7 +18,7 @@ if (live) {
     for (const entry of chat.models || []) {
       if (entry?.pending) {
         entry.pending = false;
-        entry.error = "Соединение прервалось при перезагрузке.";
+        entry.error = t("The connection was lost during the reload.");
       }
     }
   }
@@ -34,7 +35,7 @@ export function showStatus() {
       for (const chat of st.chats) {
         if (chat.session && sessionStorage.getItem("forma.compact." + chat.id) === chat.session)
           scheduleCompact(chat);
-        restoreTurn(chat).catch(() => note("Не удалось восстановить поток", false));
+        restoreTurn(chat).catch(() => note(t("Could not restore the stream"), false));
       }
     }
   }).catch(() => {

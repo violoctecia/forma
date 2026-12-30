@@ -16,6 +16,7 @@ import {
   type TaskRow,
 } from "../../src/server/sessions/running-tasks.ts";
 import type { Task, TaskKind, Wire } from "../../src/shared/types.ts";
+import { russian, says } from "./russian.ts";
 
 test("Codex: collab operations describe child lifetimes, not one new agent per operation", () => {
   const item = {
@@ -77,13 +78,13 @@ test("Codex: paginate and deduplicate terminal handles, discard command text, re
         }
       : { data: [{ processId: "123", command: "npm test secret" }], nextCursor: "more" };
   }, "parent");
-  assert.deepEqual(result, [
+  assert.deepEqual(russian(result), [
     { id: "123", label: "Тесты" },
     { id: "321", label: "GitHub Actions" },
   ]);
   await assert.rejects(
     listTerminals(async () => ({ data: [], nextCursor: "more" }), "parent"),
-    /Повтор/,
+    says(/Повтор/),
   );
 });
 
@@ -162,7 +163,7 @@ test("Claude: a background ACK, a foreground agent, a monitor and out-of-order n
       .sort(),
     ["agent", "agent", "monitor"],
   );
-  assert.equal(rows.find((r) => r.kind === "monitor")!.label, "Деплой");
+  assert.equal(russian(rows.find((r) => r.kind === "monitor")!.label), "Деплой");
   assert.doesNotMatch(JSON.stringify(rows), /private/);
   push(system("task_updated", { task_id: "fg", patch: { status: "paused" } }));
   assert.equal(visibleTasks(rows).length, 2);
@@ -342,7 +343,7 @@ test("Claude CLI: jobs outlive a reply, end on notification/handback and never l
   const chat = await index.resolve(id);
   assert.equal(chat.busy, false);
   assert.deepEqual(
-    chat.tasks.map((t) => t.label),
+    chat.tasks.map((t) => russian(t.label)),
     ["Деплой", "Исследование проекта"],
   );
   assert.deepEqual((await index.resolve(id, chat.rev)).tasks, chat.tasks);

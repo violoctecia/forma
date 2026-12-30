@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { Folder, FolderPlus } from "../ui/icons.ts";
 import { action, btn, dlg, el, esc, ic, modal } from "../ui/ui.ts";
 import { addFolder } from "./archive.ts";
@@ -43,11 +44,11 @@ export function pickList(input: HTMLInputElement, list: HTMLElement) {
 
 // Choose a folder, or make one, and open it as a project.
 export function pickProject(projectKey: string | undefined, open: (project: string) => void) {
-  modal("Открыть проект", "search folders");
+  modal(t("Open project"), "search folders");
   const way = el("folder-way");
-  way.setAttribute("aria-label", "Где искать");
+  way.setAttribute("aria-label", t("Where to look"));
   const input = document.createElement("input");
-  input.placeholder = "Найти папку или назвать новую";
+  input.placeholder = t("Find a folder or name a new one");
   input.ariaLabel = input.placeholder;
   const field = el("search-field", ic(Folder, 18));
   field.append(input);
@@ -55,9 +56,9 @@ export function pickProject(projectKey: string | undefined, open: (project: stri
   list.setAttribute("role", "listbox");
   const error = el("folder-error");
   error.setAttribute("role", "alert");
-  const use = btn(null, "Открыть", null, "primary");
+  const use = btn(null, t("Open"), null, "primary");
   delete use.dataset.tip;
-  const foot = el("folder-foot", "<span>Чат будет работать в этой папке</span>");
+  const foot = el("folder-foot", "<span>" + t("The chat will work in this folder") + "</span>");
   foot.append(use);
   dlg.append(way, field, list, error, foot);
   const picker = pickList(input, list);
@@ -113,13 +114,15 @@ export function pickProject(projectKey: string | undefined, open: (project: stri
       term = text.toLocaleLowerCase();
     list.replaceChildren();
     if (/^[~/]/.test(text)) {
-      picker.add(action(Folder, "Перейти в " + text, () => go(text)));
+      picker.add(action(Folder, t("Go to {path}", { path: text }), () => go(text)));
     } else {
       for (const name of here!.names)
         if (name.toLocaleLowerCase().includes(term))
           picker.add(action(Folder, name, () => go(inside(name))));
       if (text && !here!.names.some((name) => name.toLocaleLowerCase() === term))
-        picker.add(action(FolderPlus, "Создать папку «" + text + "»", () => finish(text)));
+        picker.add(
+          action(FolderPlus, t("Create folder “{name}”", { name: text }), () => finish(text)),
+        );
     }
     // A new name with nothing alike in the list can only mean a new folder.
     const fresh =
@@ -127,10 +130,12 @@ export function pickProject(projectKey: string | undefined, open: (project: stri
       !/^[~/]/.test(text) &&
       list.children.length === 1 &&
       !here!.names.some((name) => name.toLocaleLowerCase().includes(term));
-    use.textContent = fresh ? "Создать «" + text + "»" : "Открыть «" + current.name + "»";
+    use.textContent = fresh
+      ? t("Create “{name}”", { name: text })
+      : t("Open “{name}”", { name: current.name });
     use.ariaLabel = use.textContent;
     use.onclick = () => finish(fresh ? text : undefined);
-    if (!list.children.length) list.innerHTML = esc("Внутри нет других папок");
+    if (!list.children.length) list.innerHTML = esc(t("No other folders inside"));
     else picker.select(0);
   }
   input.oninput = () => {

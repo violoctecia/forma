@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { suggestions } from "../composer/suggestions.ts";
 import { messageView, type FeedView } from "./message-view.ts";
 import { taskIndicator } from "./task-indicator.ts";
@@ -38,7 +39,7 @@ export function conversation(c: Chat, root: ChatElement, { show, ...host }: Conv
   q.id = "q" + c.id;
   q.rows = 1;
   q.value = c.draft || "";
-  q.setAttribute("aria-label", "Сообщение · " + c.title);
+  q.setAttribute("aria-label", t("Message · {title}", { title: c.title }));
   root.append(feed, wrap);
   wrap.append(form);
   form.append(tokens, q, bar);
@@ -80,13 +81,16 @@ export function conversation(c: Chat, root: ChatElement, { show, ...host }: Conv
   const renderHistory = historyView(view, messages, activity.update);
   renderHistory();
   if (!feed.children.length) {
-    const blank = el("welcome", "<h2>С чего начнём?</h2><div>" + esc(c.project) + "</div>");
-    if (c.project === "Оригами") {
+    const blank = el(
+      "welcome",
+      "<h2>" + t("Where should we start?") + "</h2><div>" + esc(c.project) + "</div>",
+    );
+    if (c.project === t("Origami")) {
       const birdSpot = el("perch");
       perch(birdSpot);
       blank.prepend(birdSpot);
     }
-    const start = action(MessageSquare, "Сослаться на другой чат", (e) =>
+    const start = action(MessageSquare, t("Reference another chat"), (e) =>
       context.pickChat(e.currentTarget as HTMLElement),
     );
     blank.append(start);

@@ -1,5 +1,6 @@
 import type { Task, TaskKind, Wire } from "../../shared/types.ts";
 import type { Rpc } from "../codex/codex-spare.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 type NativeKind = Exclude<TaskKind, "waiting">;
 
@@ -28,18 +29,18 @@ const normal = (name: unknown) =>
 function label(kind: NativeKind, source: unknown, fallback?: string) {
   const hint = typeof source === "string" ? source.slice(0, 4096) : "";
   if (kind === "agent") {
-    if (/^explore$/i.test(hint)) return "Исследование проекта";
-    if (/^plan$/i.test(hint)) return "Планирование";
-    if (/^(code-)?review(er)?$/i.test(hint)) return "Проверка кода";
-    return fallback ?? "Субагент";
+    if (/^explore$/i.test(hint)) return msg("Explore the project");
+    if (/^plan$/i.test(hint)) return msg("Planning");
+    if (/^(code-)?review(er)?$/i.test(hint)) return msg("Code review");
+    return fallback ?? msg("Subagent");
   }
-  if (/\b(deploy(?:ment)?s?|rollout)\b|депло|разв[её]ртыв/iu.test(hint)) return "Деплой";
+  if (/\b(deploy(?:ment)?s?|rollout)\b|депло|разв[её]ртыв/iu.test(hint)) return msg("Deploy");
   if (/\b(gh\s+run|gh\s+pr\s+checks|github actions)\b/iu.test(hint)) return "GitHub Actions";
-  if (/\b(tail -f|logs?|journalctl)\b|журнал|лог[аио]/iu.test(hint)) return "Просмотр логов";
-  if (/\b(tests?|pytest|vitest|jest)\b|тест/iu.test(hint)) return "Тесты";
-  if (/\b(build|compile)\b|сборк/iu.test(hint)) return "Сборка";
-  if (/\b(run dev|vite|dev server)\b|стенд/iu.test(hint)) return "Локальный сервер";
-  return fallback ?? (kind === "monitor" ? "Наблюдение" : "Терминал");
+  if (/\b(tail -f|logs?|journalctl)\b|журнал|лог[аио]/iu.test(hint)) return msg("View logs");
+  if (/\b(tests?|pytest|vitest|jest)\b|тест/iu.test(hint)) return msg("Tests");
+  if (/\b(build|compile)\b|сборк/iu.test(hint)) return msg("Build");
+  if (/\b(run dev|vite|dev server)\b|стенд/iu.test(hint)) return msg("Local server");
+  return fallback ?? (kind === "monitor" ? msg("Monitor") : msg("Terminal"));
 }
 
 // Only a fixed label survives. The CLI may describe a polling loop as
@@ -158,10 +159,10 @@ export async function listTerminals(rpc: Rpc, threadId: string) {
     list = new Map<string, Pick<TaskRow, "id" | "label" | "itemId">>();
   let cursor: string | undefined;
   do {
-    if (seen.has(cursor)) throw Error("Повтор страницы терминалов");
+    if (seen.has(cursor)) throw Error(msg("Codex repeated a page of the terminals"));
     seen.add(cursor);
     const page = await rpc("thread/backgroundTerminals/list", { threadId, cursor });
-    if (!Array.isArray(page?.data)) throw Error("Список терминалов недоступен");
+    if (!Array.isArray(page?.data)) throw Error(msg("The list of terminals is unavailable"));
     for (const t of page.data) {
       if (!valid(t?.processId)) continue;
       list.set(t.processId, {

@@ -1,9 +1,11 @@
+import { t } from "./language.ts";
 import { subscriptionUsage } from "./usage/subscription-usage.ts";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
 import "./sidebar/sidebar.css";
 import "./voice/voice.css";
-import { appearanceButton } from "./ui/appearance.ts";
+import { mountAppearance } from "./settings/appearance.ts";
+import { settingsButton } from "./settings/settings.ts";
 import { LayoutGrid, PanelLeft, Plus, Search, SquarePen } from "./ui/icons.ts";
 import { $, action, closeMenu, el, ic } from "./ui/ui.ts";
 import { save, st } from "./state.ts";
@@ -24,7 +26,7 @@ import {
 import { compact, highlight, mountChatList, renderNav, syncProjects } from "./sidebar/chat-list.ts";
 import { mountSidebar } from "./sidebar/sidebar.ts";
 
-const appearance = appearanceButton(st.light);
+mountAppearance(st.light);
 const usage = subscriptionUsage();
 $("#hide").innerHTML = ic(PanelLeft, 17);
 const toggleSidebar = mountSidebar(st, save, (compact) => {
@@ -38,8 +40,8 @@ const toggleSidebar = mountSidebar(st, save, (compact) => {
 });
 mountChatList({ create, pin, archive, archiveProject, openProject });
 $(".shortcuts").append(
-  action(SquarePen, "Новый чат", () => create(), "⌥ N"),
-  action(Search, "Поиск", search, "⌘ K"),
+  action(SquarePen, t("New chat"), () => create(), "⌥ N"),
+  action(Search, t("Search"), search, "⌘ K"),
 );
 for (const b of document.querySelectorAll<HTMLButtonElement>(".shortcuts button")) {
   b.dataset.key = b.querySelector("kbd")!.textContent;
@@ -47,10 +49,10 @@ for (const b of document.querySelectorAll<HTMLButtonElement>(".shortcuts button"
 }
 mountDock({ highlight, rename, renderNav });
 $("#empty").append(
-  el("empty-title", "Какой чат открыть?", "h2"),
-  action(Search, "Найти чат", search, "⌘ K"),
-  action(Plus, "Открыть новый чат", () => create(), "⌥ N"),
-  action(LayoutGrid, "Вернуть начальную раскладку", () => reset(true)),
+  el("empty-title", t("Open a chat"), "h2"),
+  action(Search, t("Find a chat"), search, "⌘ K"),
+  action(Plus, t("Open a new chat"), () => create(), "⌥ N"),
+  action(LayoutGrid, t("Restore the default layout"), () => reset(true)),
 );
 restoreLayout();
 
@@ -80,8 +82,8 @@ function bottom() {
   $("footer").replaceChildren(
     usage.controls,
     usage.popup,
-    appearance,
-    el("status", live ? "Подключение…" : "Локальное демо"),
+    settingsButton(),
+    el("status", live ? t("Connecting…") : t("Local demo")),
   );
   showStatus();
 }

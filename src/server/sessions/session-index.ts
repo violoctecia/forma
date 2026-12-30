@@ -32,6 +32,7 @@ import type { Branch } from "../claude/claude-tree.ts";
 import type { Entry, Loaded } from "./journal.ts";
 import type { LegacyCodex } from "./journal-reader.ts";
 import type { CatalogOptions } from "./session-catalog.ts";
+import { msg } from "../../shared/i18n/text.ts";
 
 export interface IndexOptions {
   codexHome?: string;
@@ -128,9 +129,9 @@ export function sessionIndex(
       id: e.id,
       agent: e.agent,
       link: e.link,
-      title: e.title || m?.title || "Без названия",
+      title: e.title || m?.title || msg("Untitled"),
       projectKey: cwd ? projectKey(cwd) : undefined,
-      project: cwd ? basename(cwd) || cwd : e.folder?.split("-").at(-1) || "Локальные",
+      project: cwd ? basename(cwd) || cwd : e.folder?.split("-").at(-1) || msg("Local"),
       updated: e.updated,
       canSend: e.allowed && validProject(cwd),
     };
@@ -164,7 +165,7 @@ export function sessionIndex(
     ): Promise<NativeSession> {
       if (!catalog.time) await catalog.refresh();
       const e = entries.get(id);
-      if (!e) throw Error("Сессия недоступна. Обнови список чатов.");
+      if (!e) throw Error(msg("The session is unavailable. Refresh the chat list."));
       // Polling unchanged sessions should cost a stat, not a transcript parse.
       let s: Loaded | null | undefined = recent.get(id);
       if (s?.branch !== selected) s = null;
@@ -325,10 +326,12 @@ export function sessionIndex(
     async takeOver(id: string) {
       const chat = await this.resolve(id);
       if (chat.agent !== "Claude" || chat.background)
-        throw Error("Этот чат нельзя продолжить здесь");
+        throw Error(msg("This chat can't be continued here"));
       // Exiting would stop them. "waiting" counts other sessions, not this one.
       if (chat.tasks.some((t) => t.kind !== "waiting"))
-        throw Error("В терминале ещё идут фоновые задачи. Дождись их завершения.");
+        throw Error(
+          msg("Background tasks are still running in the terminal. Wait until they finish."),
+        );
       await closeClaudeTerminal(join(claudeHome, "sessions"), chat.uid);
     },
     async patch(id: string, record: string, index: number): Promise<Hunk[] | undefined> {

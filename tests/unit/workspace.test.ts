@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { projectKey } from "../../src/server/sessions/folders.ts";
 import { browse, workspace } from "../../src/server/workspace.ts";
+import { russian, says } from "./russian.ts";
 
 async function place(t: TestContext) {
   const root = await realpath(await mkdtemp(join(tmpdir(), "forma-places-")));
@@ -57,12 +58,12 @@ test("a folder becomes a project under the key its chats will have", async (t) =
 
   const made = await store.add(root, " новый ");
   assert.equal(store.folder(made.projectKey), join(root, "новый"));
-  await assert.rejects(store.add(root, "новый"), /уже есть/);
+  await assert.rejects(store.add(root, "новый"), says(/уже есть/));
   for (const name of ["../x", "a/b", "", ".git", ".."])
-    await assert.rejects(store.add(root, name), /имя/);
+    await assert.rejects(store.add(root, name), says(/имя/));
   await writeFile(join(root, "файл"), "");
-  await assert.rejects(store.add(join(root, "файл")), /не папка/);
-  await assert.rejects(store.add("Desktop"), /полный путь/);
+  await assert.rejects(store.add(join(root, "файл")), says(/не папка/));
+  await assert.rejects(store.add("Desktop"), says(/полный путь/));
   await rm(join(root, "новый"), { recursive: true });
   assert.equal(
     store.folder(made.projectKey),
@@ -83,8 +84,8 @@ test("browsing shows folders only and the way up", async (t) => {
   await symlink(join(root, "нет"), join(root, "broken"));
   const seen = await browse(root);
   assert.deepEqual(seen.names, ["a-link", "b9", "b10"]);
-  assert.equal(seen.up[0].name, "Компьютер");
+  assert.equal(russian(seen.up[0].name), "Компьютер");
   assert.deepEqual(seen.up.at(-1)!.path, root);
   assert.equal((await browse("~")).up.length, 1);
-  await assert.rejects(browse(join(root, "нет")), /Такой папки нет/);
+  await assert.rejects(browse(join(root, "нет")), says(/Такой папки нет/));
 });

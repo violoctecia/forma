@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import { Copy, WrapText } from "../ui/icons.ts";
 import { btn, copyText, el } from "../ui/ui.ts";
 import { diagram } from "./diagram.ts";
@@ -11,15 +12,15 @@ export function codeBlock(pre: HTMLElement, code: HTMLElement, open: boolean) {
   const head = el("md-code-head");
   head.dataset.mdControls = "";
   const title = el("md-language", "", "span");
-  title.textContent = lang || "Текст";
+  title.textContent = lang || t("Text");
   const meta = code.dataset.meta;
   if (meta) title.textContent += "  ·  " + meta;
   const compact =
     !meta &&
     !raw.includes("\n") &&
     ["", "text", "plaintext", "sh", "bash", "shell", "zsh", "console"].includes(lower);
-  const copy = btn(Copy, "Скопировать код", (e) =>
-    copyText(e.currentTarget as HTMLElement, raw, "Код скопирован"),
+  const copy = btn(Copy, t("Copy code"), (e) =>
+    copyText(e.currentTarget as HTMLElement, raw, t("Code copied")),
   );
   pre.replaceWith(block);
   pre.tabIndex = 0;
@@ -33,10 +34,10 @@ export function codeBlock(pre: HTMLElement, code: HTMLElement, open: boolean) {
     } else if (!open && raw.length < 100000) highlight(code, lower);
     return;
   }
-  const wrap = btn(WrapText, "Переносить строки", () => {
+  const wrap = btn(WrapText, t("Wrap lines"), () => {
     const wrapped = block.classList.toggle("md-wrapped");
     wrap.setAttribute("aria-pressed", String(wrapped));
-    wrap.ariaLabel = wrap.dataset.tip = wrapped ? "Отключить перенос" : "Переносить строки";
+    wrap.ariaLabel = wrap.dataset.tip = wrapped ? t("Turn off line wrap") : t("Wrap lines");
   });
   wrap.setAttribute("aria-pressed", "false");
   if (!meta && ["", "text", "plaintext", "txt"].includes(lower)) {

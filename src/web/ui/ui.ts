@@ -1,3 +1,4 @@
+import { t } from "../language.ts";
 import openaiLogo from "./icons/openai.svg?raw";
 import claudeLogo from "./icons/claude.svg?raw";
 import { X, Check, CircleAlert, type Icon } from "./icons.ts";
@@ -64,19 +65,19 @@ export const clearTip = mountTooltips($("#tip"));
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 // Pass false for bad news, or a function to offer an undo.
 export function note(text: string, undo?: false | (() => void)) {
-  const t = $("#toast");
+  const toast = $("#toast");
   clearTimeout(toastTimer);
-  t.hidden = false;
-  t.innerHTML = ic(undo === false ? CircleAlert : Check, 15) + "<span>" + esc(text) + "</span>";
+  toast.hidden = false;
+  toast.innerHTML = ic(undo === false ? CircleAlert : Check, 15) + "<span>" + esc(text) + "</span>";
   if (typeof undo === "function")
-    t.append(
-      action(null, "Отменить", () => {
-        t.hidden = true;
+    toast.append(
+      action(null, t("Undo"), () => {
+        toast.hidden = true;
         undo();
       }),
     );
-  t.append(btn(X, "Скрыть", () => (t.hidden = true)));
-  toastTimer = setTimeout(() => (t.hidden = true), undo ? 6500 : 2400);
+  toast.append(btn(X, t("Dismiss"), () => (toast.hidden = true)));
+  toastTimer = setTimeout(() => (toast.hidden = true), undo ? 6500 : 2400);
 }
 interface Popup {
   node: HTMLElement;
@@ -157,7 +158,7 @@ export function menu(
 ) {
   const node = el("popup " + cls);
   node.setAttribute("role", "menu");
-  node.setAttribute("aria-label", label || anchor.ariaLabel || "Действия");
+  node.setAttribute("aria-label", label || anchor.ariaLabel || t("Actions"));
   const buttons: HTMLButtonElement[] = [];
   for (const item of items) {
     if (typeof item === "string") {
@@ -252,7 +253,7 @@ export function modal(title: string, cls = "") {
   dlg.className = cls;
   dlg.onkeydown = null;
   dlg.innerHTML = '<div class="dialog-header"><h2 id="dialog-title">' + esc(title) + "</h2></div>";
-  dlg.firstElementChild!.append(btn(X, "Закрыть", () => dlg.close()));
+  dlg.firstElementChild!.append(btn(X, t("Close"), () => dlg.close()));
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
 }
@@ -263,7 +264,7 @@ dlg.addEventListener("click", (e) => {
       dlg.close();
   }
 });
-export async function copyText(b: HTMLElement, value: string, message = "Ответ скопирован") {
+export async function copyText(b: HTMLElement, value: string, message = t("Answer copied")) {
   try {
     await navigator.clipboard.writeText(value);
     if (!b.isConnected) return;
@@ -278,7 +279,7 @@ export async function copyText(b: HTMLElement, value: string, message = "Отв�
     }
     note(message);
   } catch {
-    note("Браузер не разрешил копирование", false);
+    note(t("The browser did not allow copying"), false);
   }
 }
 

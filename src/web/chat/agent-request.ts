@@ -1,3 +1,4 @@
+import { parseAnswer, t } from "../language.ts";
 import { live } from "../sessions/query.ts";
 import { working } from "../sessions/chat-sync.ts";
 import type { Agent, Frame } from "../../shared/types.ts";
@@ -56,7 +57,8 @@ async function transport(
 ) {
   if (payload.text) {
     const bytes = new TextEncoder().encode(payload.text).length;
-    if (bytes > 262144) throw Error("Размер сообщения " + bytes + " байт. Лимит 262144 байта.");
+    if (bytes > 262144)
+      throw Error(t("The message is {bytes} bytes. The limit is 262144 bytes.", { bytes }));
   }
   const response = await fetch(
     payload.action === "resume-turn"
@@ -74,16 +76,18 @@ async function transport(
   if (!response.ok)
     throw Error(
       response.status === 400
-        ? "Проверь текст и вложения сообщения."
+        ? t("Check the message text and attachments.")
         : response.status === 410
-          ? "Не удалось установить, принят ли запрос. Перед повтором проверь историю чата."
+          ? t(
+              "Could not tell whether the request was accepted. Check the chat history before trying again.",
+            )
           : response.status === 429
-            ? "Заняты все восемь слотов Forma. Дождись завершения одного ответа."
+            ? t("All eight Forma slots are busy. Wait for an answer to finish.")
             : response.status === 409
-              ? "Чат обновился или уже занят. Проверь новые сообщения и отправь ещё раз."
+              ? t("The chat was updated or is already busy. Check the new messages and send again.")
               : response.status === 413
-                ? "Слишком длинное сообщение."
-                : "Нет связи с локальным агентом.",
+                ? t("The message is too long.")
+                : t("Can't reach the local agent."),
     );
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
@@ -96,15 +100,15 @@ async function transport(
       if (!line.trim()) continue;
       let data: Frame;
       try {
-        data = JSON.parse(line);
+        data = parseAnswer(line);
       } catch {
-        throw Error("Соединение прервалось. Проверь историю перед повторной отправкой.");
+        throw Error(t("The connection was lost. Check the history before sending again."));
       }
       if (data.receipt) throw Object.assign(Error(data.error), { receipt: data.receipt });
       if (data.error)
         throw Error(
           /already has an active writer/i.test(data.error)
-            ? "Чат открыт в Codex. Проверь очередь перед повтором."
+            ? t("The chat is open in Codex. Check the queue before trying again.")
             : data.error,
         );
       receive(data);

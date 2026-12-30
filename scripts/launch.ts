@@ -6,6 +6,7 @@ import { cp, mkdir, open, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { translate, type Text } from "../src/shared/i18n/text.ts";
 
 const exec = promisify(execFile);
 const root = join(import.meta.dirname, "..");
@@ -13,6 +14,13 @@ const port = Number(process.env.FORMA_PORT || 5194);
 const address = "http://127.0.0.1:" + port + "/";
 const log = join(homedir(), "Library", "Logs", "Forma.log");
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// The terminal has no Forma settings, so it speaks the first language of macOS.
+const preferred = await exec("/usr/bin/defaults", ["read", "-g", "AppleLanguages"]).catch(() => ({
+  stdout: "",
+}));
+const language = /^\(\s*"?(ru|uk|be)\b/.test(preferred.stdout) ? "ru" : "en";
+const t = (text: Text, params?: Record<string, unknown>) => translate(language, text, params);
 
 // The process on our port, and whether it runs from this folder.
 async function owner() {
@@ -41,7 +49,7 @@ async function ready() {
 async function start() {
   const running = await owner();
   if (running && !running.ours)
-    throw Error("Порт " + port + " занят другой программой. Закрой её и попробуй ещё раз.");
+    throw Error(t("Port {port} is taken by another program. Close it and try again.", { port }));
   let exited = false;
   if (!running) {
     const output = await open(log, "w", 0o600);
@@ -70,7 +78,7 @@ async function start() {
       await wait(500);
       if (await ready()) break;
       const tail = (await readFile(log, "utf8").catch(() => "")).trim().slice(-400);
-      throw Error("Forma не запустилась. Журнал: " + log + (tail ? "\n\n" + tail : ""));
+      throw Error(t("Forma did not start. Log: {log}", { log }) + (tail ? "\n\n" + tail : ""));
     }
     await wait(120);
   }
@@ -85,12 +93,13 @@ async function show() {
 
 async function stop() {
   const running = await owner();
-  if (!running) return console.log("Forma не запущена");
-  if (!running.ours) throw Error("Порт " + port + " занят другой программой, её не трогаю");
+  if (!running) return console.log(t("Forma is not running"));
+  if (!running.ours)
+    throw Error(t("Port {port} belongs to another program, leaving it alone", { port }));
   process.kill(running.pid, "SIGTERM");
   for (let i = 0; i < 50 && (await owner()); i++) await wait(100);
-  if (await owner()) throw Error("Forma не остановилась, процесс " + running.pid);
-  console.log("Forma остановлена");
+  if (await owner()) throw Error(t("Forma did not stop, process {pid}", { pid: running.pid }));
+  console.log(t("Forma stopped"));
 }
 
 const quote = (s: string) => "'" + s.replaceAll("'", "'\\''") + "'";
@@ -101,7 +110,7 @@ async function app() {
     e.code === "ENOENT" ? "" : Promise.reject(e),
   );
   if (known && !known.includes("<string>local.forma.launcher</string>"))
-    throw Error(target + " — другое приложение, не заменяю");
+    throw Error(t("{path} is another app, not replacing it", { path: target }));
   if (known) await rm(target, { recursive: true });
   await mkdir(join(target, "Contents", "MacOS"), { recursive: true });
   await mkdir(join(target, "Contents", "Resources"));
@@ -118,7 +127,7 @@ async function app() {
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>LSUIElement</key><true/>
-  <key>NSDesktopFolderUsageDescription</key><string>Здесь лежат Forma и твои проекты.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>${t("Forma and your projects are here.")}</string>
 </dict></plist>
 `,
   );
@@ -127,12 +136,12 @@ async function app() {
     join(target, "Contents", "MacOS", "Forma"),
     `#!/bin/zsh
 out=$(/bin/zsh -lic 'cd "$1" && exec node scripts/launch.ts' forma ${quote(root)} 2>&1) && exit 0
-/usr/bin/osascript -e 'on run argv' -e 'display alert "Forma не запустилась" message (item 1 of argv)' -e 'end run' -- "\${out: -600}"
+/usr/bin/osascript -e 'on run argv' -e 'display alert "${t("Forma did not start")}" message (item 1 of argv)' -e 'end run' -- "\${out: -600}"
 exit 1
 `,
     { mode: 0o755 },
   );
-  console.log("Готово: " + target);
+  console.log(t("Done: {path}", { path: target }));
 }
 
 const command = process.argv[2] || "start";
@@ -140,10 +149,10 @@ try {
   if (command === "start") {
     await start();
     await show();
-    console.log("Forma открыта: " + address);
+    console.log(t("Forma is open: {address}", { address }));
   } else if (command === "stop") await stop();
   else if (command === "app") await app();
-  else throw Error("Неизвестная команда: " + command);
+  else throw Error(t("Unknown command: {command}", { command }));
 } catch (e) {
   console.error((e as Error).message);
   process.exitCode = 1;

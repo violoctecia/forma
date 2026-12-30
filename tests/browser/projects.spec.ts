@@ -137,7 +137,7 @@ export default async (p: Page) => {
   assert.equal((await send("в пустом проекте")).projectKey, "key-alpha");
 
   // Another window, or another browser, sees the same archive.
-  const other = await p.context().browser()!.newPage();
+  const other = await p.context().browser()!.newPage({ locale: "ru-RU" });
   await other.route("**/__forma/**", (r) => {
     const d = r.request().postDataJSON() || {};
     return r.fulfill({
