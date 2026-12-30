@@ -6,23 +6,29 @@ import type { Chat, Store } from "./types.ts";
 
 const demo = new URLSearchParams(location.search).get("demo") === "1";
 const key = demo ? "forma.samples.v1" : "forma.demo.v1";
+export const draft = (c: Partial<Chat>) => !!(c.draft?.trim() || c.context?.length);
 export const st: Store = JSON.parse(localStorage.getItem(key) || "null") || {
-  chats: samples.map(([id, title, project, info, q, a]) => ({
-    id,
-    title,
-    project,
-    model: info.agent,
-    q,
-    a,
-  })),
+  chats: demo
+    ? samples.map(([id, title, project, info, q, a]) => ({
+        id,
+        title,
+        project,
+        model: info.agent,
+        q,
+        a,
+        answerInfo: info,
+      }))
+    : [],
   closed: {},
-  pin: ["paper"],
+  pin: demo ? ["paper"] : [],
   light: true,
 };
-// Also restore the original attribution in already saved demo chats.
-for (const [id, , , info, , answer] of samples) {
-  const chat = st.chats.find((c) => c.id === id);
-  if (chat?.a === answer) chat.answerInfo ??= info;
+// The samples used to greet everyone. Those nobody wrote in leave.
+if (!demo) {
+  const ids = new Set(samples.map(([id]) => id));
+  st.chats = st.chats.filter(
+    (c) => !ids.has(c.id) || c.session || c.codexKey || c.history?.length || draft(c),
+  );
 }
 if (!st.linen) {
   st.light = true;
@@ -60,7 +66,6 @@ export function ordered(project: string) {
   );
   return [...st.pin.map(get).filter(visible), ...inProject.filter((c) => !st.pin.includes(c.id))];
 }
-export const draft = (c: Partial<Chat>) => !!(c.draft?.trim() || c.context?.length);
 // Compare the last local draft with this tab, never with a merged snapshot.
 const draftFields = ["draft", "context"] as const;
 function snapshot(chats: Chat[]) {

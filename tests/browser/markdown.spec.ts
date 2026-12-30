@@ -1,5 +1,6 @@
 import type { Locator, Page } from "playwright-core";
 import assert from "node:assert/strict";
+import project from "./fixtures/project.ts";
 import type { Frame } from "../../src/shared/types.ts";
 import clipboard from "./fixtures/clipboard.ts";
 const body =
@@ -82,6 +83,7 @@ export default async (p: Page) => {
       );
     };
   });
+  await project(p);
   await p.goto(url.href);
   await p.locator("footer .connected").waitFor();
   await p.locator(".shortcuts button").first().click();

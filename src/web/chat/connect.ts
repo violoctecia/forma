@@ -14,7 +14,6 @@ import type { Chat } from "../types.ts";
 
 if (live) {
   for (const chat of st.chats) {
-    if (!chat.session && !chat.codexKey && chat.q) chat.model = "Codex";
     for (const entry of chat.models || []) {
       if (entry?.pending) {
         entry.pending = false;

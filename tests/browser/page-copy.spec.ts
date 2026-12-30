@@ -1,5 +1,6 @@
 import type { Page } from "playwright-core";
 import assert from "node:assert/strict";
+import project from "./fixtures/project.ts";
 
 // Pins, the theme and the language move to a window that has nothing of its own.
 export default async (p: Page) => {
@@ -23,6 +24,7 @@ export default async (p: Page) => {
   };
   await open();
   assert.equal(reads, 1);
+  await project(p);
   await p.evaluate(() => {
     localStorage.setItem("forma.appearance.v2", '{"palette":"ocean","mode":"dark"}');
     localStorage.setItem("forma.language", "en");

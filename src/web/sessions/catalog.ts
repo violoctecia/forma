@@ -8,10 +8,13 @@ import { query } from "./query.ts";
 // The list of all chats and projects the server knows about.
 let updateList: (() => void) | undefined,
   refreshing = false,
+  read = false,
   retry: ReturnType<typeof setTimeout> | undefined;
 export function onCatalog(callback: () => void) {
   updateList = callback;
 }
+// The first answer can come before the journals are read.
+export const catalogRead = () => read;
 export async function refreshCatalog() {
   if (!connection.enabled || refreshing) return;
   refreshing = true;
@@ -123,6 +126,7 @@ export async function refreshCatalog() {
       if (!chat.session && !chat.projectKey) chat.projectKey = projectKey(chat.project);
     // A failure here must not hide the chats just found. The next refresh repeats it.
     if (await shareArchive(workspace, mark).catch(() => false)) changed = true;
+    if (!read && !warming) read = changed = true;
     if (changed) {
       projects.splice(0, projects.length, ...listProjects());
       updateList?.();

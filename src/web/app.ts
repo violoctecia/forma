@@ -7,10 +7,12 @@ import "./voice/voice.css";
 import { mountAppearance } from "./settings/appearance.ts";
 import { keepPage } from "./settings/page-copy.ts";
 import { settingsButton } from "./settings/settings.ts";
-import { LayoutGrid, PanelLeft, Plus, Search, SquarePen } from "./ui/icons.ts";
+import { PanelLeft, Search, SquarePen } from "./ui/icons.ts";
 import { $, action, closeMenu, el, ic } from "./ui/ui.ts";
 import { save, st } from "./state.ts";
-import { mountDock, reset, restoreLayout, show } from "./layout/dock.ts";
+import { mountDock, restoreLayout, show } from "./layout/dock.ts";
+import { renderStart } from "./layout/start.ts";
+import { mountUpdate } from "./layout/update.ts";
 import { mountWindowBar } from "./layout/window-bar.ts";
 import { mountShortcuts } from "./layout/shortcuts.ts";
 import { search } from "./search/search-dialog.ts";
@@ -50,13 +52,8 @@ for (const b of document.querySelectorAll<HTMLButtonElement>(".shortcuts button"
   b.dataset.key = b.querySelector("kbd")!.textContent;
   if (compact()) b.dataset.tip = b.ariaLabel!;
 }
+mountUpdate();
 mountDock({ highlight, rename, renderNav });
-$("#empty").append(
-  el("empty-title", t("Open a chat"), "h2"),
-  action(Search, t("Find a chat"), search, "⌘ K"),
-  action(Plus, t("Open a new chat"), () => create(), "⌥ N"),
-  action(LayoutGrid, t("Restore the default layout"), () => reset(true)),
-);
 restoreLayout();
 keepPage();
 
@@ -75,6 +72,7 @@ function openLinkedSession() {
 }
 onCatalog(() => {
   renderNav();
+  renderStart();
   openLinkedSession();
 });
 window.addEventListener("hashchange", () => {
@@ -92,6 +90,7 @@ function bottom() {
   showStatus();
 }
 renderNav();
+renderStart();
 if (live) openLinkedSession();
 bottom();
 highlight();

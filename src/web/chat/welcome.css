@@ -38,10 +38,32 @@
 #empty:not([hidden]) {
   position: absolute;
   inset: 45% auto auto 50%;
+  /* The empty layout still covers the window. */
+  z-index: 1;
   transform: translate(-50%, -50%);
   width: min(265px, 85%);
 }
 #empty .empty-title {
   font-size: 24px;
   margin-bottom: 18px;
+}
+.empty-text {
+  margin: 0 0 10px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.empty-title:has(+ .empty-text) {
+  margin-bottom: 8px !important;
+}
+#empty .empty-main {
+  width: auto;
+  height: 34px;
+  margin-top: 10px;
+  padding: 0 15px;
+  border-radius: 17px;
+  background: var(--fg);
+  color: var(--bg);
+}
+#empty .empty-main:hover {
+  opacity: 0.86;
 }

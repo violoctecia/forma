@@ -169,9 +169,12 @@ export function reset(allowUndo = false) {
   if (api.hasMaximizedGroup()) api.exitMaximizedGroup();
   const prev = allowUndo && api.toJSON();
   api.clear();
-  const a = addPane("brand");
-  if (dock.clientWidth > 525) addPane("visits", a.group, "right");
-  a.api.setActive();
+  // Only the demo has chats that everyone knows.
+  if (get("brand")) {
+    const a = addPane("brand");
+    if (dock.clientWidth > 525) addPane("visits", a.group, "right");
+    a.api.setActive();
+  }
   if (prev)
     note(t("Default layout"), () => {
       api.fromJSON(prev);

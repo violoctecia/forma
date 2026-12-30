@@ -6,6 +6,8 @@ import { live } from "./query.ts";
 // What the signed-in agents offer, and whether a chat can use it right now.
 export const connection: {
   enabled: boolean;
+  // The server has said who is signed in.
+  accounts?: boolean;
   claude: boolean;
   codex?: boolean;
   claudePicker?: boolean;

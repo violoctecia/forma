@@ -1,6 +1,7 @@
 import type { Page } from "playwright-core";
 import assert from "node:assert/strict";
 import type { Frame } from "../../src/shared/types.ts";
+import project from "./fixtures/project.ts";
 import hover from "./fixtures/hover.ts";
 
 export default async (p: Page) => {
@@ -27,6 +28,7 @@ export default async (p: Page) => {
       { item: "msg-" + n, turnId: "turn-" + n, done: true, text },
     );
   });
+  await project(p);
   await p.goto(new URL("/", p.url()).href);
   await p.locator("footer .connected").waitFor();
   await p.locator(".shortcuts button").first().click();

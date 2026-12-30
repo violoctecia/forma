@@ -5,6 +5,13 @@ export const interfaceText = {
   "New chat": "Новый чат",
   Search: "Поиск",
   "Open a chat": "Какой чат открыть?",
+  "Start with a project": "Начни с проекта",
+  "Choose a folder with your code. Claude Code and Codex will work in it.":
+    "Выбери папку с кодом. В ней будут работать Claude Code и Codex.",
+  "First sign in to one of them: run claude or codex in the terminal.":
+    "Сначала войди хотя бы в один: запусти claude или codex в терминале.",
+  "Choose a folder": "Выбрать папку",
+  "Update to {version}": "Обновить до {version}",
   "Find a chat": "Найти чат",
   "Open a new chat": "Открыть новый чат",
   "Restore the default layout": "Вернуть начальную раскладку",

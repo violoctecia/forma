@@ -1,12 +1,13 @@
 import type { Page } from "playwright-core";
 import assert from "node:assert/strict";
+import project from "./fixtures/project.ts";
 import { createServer } from "node:http";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AddressInfo } from "node:net";
 
-// The sample project has no folder, and a command must not run in another one.
+// The project of the check has no real folder, and a command must not run in another one.
 // Give the same handler a folder of its own instead of adding it to the user's list.
 export default async (p: Page) => {
   const { terminalCommand } = await import("../../src/server/terminal-server.ts");
@@ -44,6 +45,7 @@ async function check(p: Page, place: string, folder: string) {
     if (data.text) sends++;
     return r.fulfill({ json: data.status ? { connected: true } : {} });
   });
+  await project(p);
   await p.goto(new URL("/", p.url()).href);
   await p.locator("footer .connected").waitFor();
   await p.locator(".shortcuts button").first().click();

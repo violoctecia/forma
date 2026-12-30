@@ -11,6 +11,7 @@ export function startSync(status: (ok?: boolean) => void) {
   const refreshAccount = () =>
     query({ action: "credentials" })
       .then((data) => {
+        connection.accounts = true;
         connection.claude = data.claude;
         connection.claudePicker = data.claudePicker;
         connection.queue = data.queue;
