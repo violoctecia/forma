@@ -290,7 +290,7 @@ export default async (p: Page) => {
     window.deny = true;
   });
   await box.getByRole("button", { name: "Диктовать" }).click();
-  await p.getByText("Разреши Chrome доступ к микрофону").waitFor();
+  await p.getByText("Разреши браузеру доступ к микрофону").waitFor();
 
   // PDF: reject a fake one, send a real one without any text.
   const file = (name: string, body: string) => ({
@@ -368,6 +368,22 @@ export default async (p: Page) => {
   assert.equal(await p.locator(".voice-pill").getAttribute("aria-label"), "Voice input");
   await p.waitForFunction(() => voice.language);
   assert.equal(await p.evaluate(() => voice.language), "ru");
+
+  // Forma.app is not a browser: its permission is in the settings of macOS.
+  await p.addInitScript(() => {
+    localStorage.setItem("forma.language", "ru");
+    Object.defineProperty(window, "webkit", {
+      value: { messageHandlers: { bar: { postMessage() {} } } },
+    });
+    window.deny = true;
+  });
+  await p.reload();
+  await p.waitForTimeout(850);
+  await p.locator(".chat .mic").first().click();
+  const refusal = p.getByText("Разреши Forma доступ к микрофону: Системные настройки");
+  await refusal.waitFor();
+  if (process.env.FORMA_SHOT) await p.screenshot({ path: process.env.FORMA_SHOT });
+  await p.locator(".voice-pill").waitFor({ state: "detached" });
   console.log(
     "OK — dictation, retry, silence, denied microphone, PDF, video and early Codex start",
   );

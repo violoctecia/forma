@@ -249,7 +249,9 @@ export const interfaceText = {
   Stopped: "Остановлено",
   // Voice input
   "Voice input is unavailable": "Голосовой ввод недоступен",
-  "Allow Chrome to use the microphone": "Разреши Chrome доступ к микрофону",
+  "Allow Forma to use the microphone: System Settings → Privacy & Security → Microphone":
+    "Разреши Forma доступ к микрофону: Системные настройки → Конфиденциальность и безопасность → Микрофон",
+  "Allow the browser to use the microphone": "Разреши браузеру доступ к микрофону",
   "Microphone not found": "Микрофон не найден",
   "The microphone is busy or unavailable": "Микрофон занят или недоступен",
   Dictate: "Диктовать",

@@ -28,7 +28,10 @@ async function ask(
 }
 
 const problems: Record<string, string> = {
-  NotAllowedError: t("Allow Chrome to use the microphone"),
+  // macOS asks only once. After a refusal the app can get the microphone only in the settings.
+  NotAllowedError: window.webkit?.messageHandlers?.bar
+    ? t("Allow Forma to use the microphone: System Settings → Privacy & Security → Microphone")
+    : t("Allow the browser to use the microphone"),
   NotFoundError: t("Microphone not found"),
   NotReadableError: t("The microphone is busy or unavailable"),
 };
