@@ -206,12 +206,38 @@ export function quoteTitle(ref: Reference) {
   return ref.annotation ? t("“{text}”", { text }) + "\n" + ref.annotation : text;
 }
 
-function highlight(name: string, ranges: Range[]) {
+// The chats on the page share a colour. The function it returns takes back only these ranges.
+export function highlight(name: string, ranges: Range[]) {
   if (!CSS.highlights) return () => {};
   if (!CSS.highlights.has(name)) CSS.highlights.set(name, new Highlight());
   const group = CSS.highlights.get(name)!;
   ranges.forEach((r) => group.add(r));
   return () => ranges.forEach((r) => group.delete(r));
+}
+
+// Bring a passage into view, also in a wide table or a long line of code.
+export function reveal(feed: HTMLElement, range: Range, smooth = false, covered = 0) {
+  const source = range.startContainer.parentElement!;
+  source
+    .closest("pre[hidden]")
+    ?.closest(".md-block")
+    ?.querySelector<HTMLElement>(".md-switch")
+    ?.click();
+  const scroll = source.closest(".md-table,pre");
+  if (scroll) {
+    const area = scroll.getBoundingClientRect(),
+      mark = range.getBoundingClientRect();
+    if (mark.left < area.left || mark.right > area.right)
+      scroll.scrollLeft += mark.left - area.left - 12;
+  }
+  const rect = range.getClientRects()[0] || range.getBoundingClientRect();
+  const view = feedViewport(feed);
+  if (rect.top < view.top + covered + 12 || rect.bottom > view.bottom - 12)
+    feed.scrollBy({
+      top: rect.top - view.top - view.height / 3,
+      behavior:
+        smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant",
+    });
 }
 
 interface Marker {
@@ -235,32 +261,9 @@ export function annotationView(
     clearFocus?.();
     const found = locate(feed, ref);
     if (!found) return note(t("Could not find the original passage"), false);
-    reveal(found.ranges[0], true);
+    reveal(feed, found.ranges[0], true);
     clearFocus = highlight("forma-focus", found.ranges);
     timer = setTimeout(clearFocus, 2200);
-  }
-  function reveal(range: Range, smooth = false) {
-    const source = range.startContainer.parentElement!;
-    source
-      .closest("pre[hidden]")
-      ?.closest(".md-block")
-      ?.querySelector<HTMLElement>(".md-switch")
-      ?.click();
-    const scroll = source.closest(".md-table,pre");
-    if (scroll) {
-      const area = scroll.getBoundingClientRect(),
-        mark = range.getBoundingClientRect();
-      if (mark.left < area.left || mark.right > area.right)
-        scroll.scrollLeft += mark.left - area.left - 12;
-    }
-    const rect = range.getClientRects()[0] || range.getBoundingClientRect();
-    const view = feedViewport(feed);
-    if (rect.top < view.top + 12 || rect.bottom > view.bottom - 12)
-      feed.scrollBy({
-        top: rect.top - view.top - view.height / 3,
-        behavior:
-          smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant",
-      });
   }
   function clearMarkers() {
     for (const m of markers) {
@@ -314,7 +317,7 @@ export function annotationView(
     // the clicked card as a fallback if its original message is unavailable.
     const ranges = locate(feed, ref)?.ranges || [];
     if (ranges.length) {
-      reveal(ranges[0]);
+      reveal(feed, ranges[0]);
       const first = ranges[0].getClientRects()[0];
       if (first?.height) anchor = first;
     }

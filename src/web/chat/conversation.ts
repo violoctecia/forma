@@ -16,14 +16,18 @@ import { backgroundOnly } from "./claude-handoff.ts";
 import { composerForm, type ComposerHost } from "./composer-form.ts";
 import { draftContext } from "./draft-context.ts";
 import { feedScroll } from "./feed-scroll.ts";
+import { findBar, type FindBar } from "./find.ts";
 import { historyView } from "./history-view.ts";
 import { turnActivity } from "./turn-activity.ts";
 import type { Click } from "./reference-chip.ts";
 import type { Reference } from "../../shared/types.ts";
 import type { Chat } from "../types.ts";
 
-// The pane the chat is drawn in. The voice shortcut finds it by its id.
-export type ChatElement = HTMLElement & { dictate?: (() => unknown) | null };
+// The pane the chat is drawn in. The shortcuts find it by its id.
+export type ChatElement = HTMLElement & {
+  dictate?: (() => unknown) | null;
+  find?: FindBar;
+};
 export interface ConversationHost extends ComposerHost {
   show: (id: string) => void;
 }
@@ -103,6 +107,7 @@ export function conversation(c: Chat, root: ChatElement, { show, ...host }: Conv
     host,
   );
   root.dictate = composer.dictate;
+  const find = (root.find = findBar(root, feed, scroll));
   const unsubscribe = subscribe(c, (change) => {
     if (change === "restore") {
       q.value = c.draft || "";
@@ -207,6 +212,7 @@ export function conversation(c: Chat, root: ChatElement, { show, ...host }: Conv
     activity.dispose();
     quote.dispose();
     annotations.dispose();
+    find.dispose();
     unsubscribe();
     prediction.dispose();
     observer.disconnect();

@@ -6,6 +6,7 @@
 @import "./chat/chat.css";
 @import "./chat/live-status.css";
 @import "./chat/annotations.css";
+@import "./chat/find.css";
 @import "./chat/cards.css";
 @import "./composer/composer.css";
 @import "./composer/tokens.css";

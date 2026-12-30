@@ -652,6 +652,16 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     window.makeKeyAndOrderFront(nil)
     web.evaluateJavaScript("document.querySelector('.settings-button')?.click()")
   }
+  // The page has the same shortcuts and gets the keys first. This is for a click in the menu.
+  private func press(_ code: String, shift: Bool = false) {
+    window.makeKeyAndOrderFront(nil)
+    window.makeFirstResponder(web)
+    web.evaluateJavaScript(
+      "dispatchEvent(new KeyboardEvent('keydown', { code: '\(code)', metaKey: true, shiftKey: \(shift) })), 0")
+  }
+  @objc private func find() { press("KeyF") }
+  @objc private func findNext() { press("KeyG") }
+  @objc private func findPrevious() { press("KeyG", shift: true) }
   @objc private func reload() { web.reload() }
   @objc private func zoomIn() { zoom(web.pageZoom + 0.1) }
   @objc private func zoomOut() { zoom(web.pageZoom - 0.1) }
@@ -705,6 +715,12 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
         t("Paste and Match Style", "Вставить без форматирования"),
         #selector(NSTextView.pasteAsPlainText(_:)), "v", [.command, .option, .shift]),
       item(t("Select All", "Выбрать все"), #selector(NSText.selectAll(_:)), "a"),
+      .separator(),
+      item(t("Find in Chat…", "Найти в чате…"), #selector(find), "f", mine: true),
+      item(t("Find Next", "Найти далее"), #selector(findNext), "g", mine: true),
+      item(
+        t("Find Previous", "Найти ранее"), #selector(findPrevious), "g", [.command, .shift],
+        mine: true),
     ])
     _ = add(t("View", "Вид"), [
       item(t("Reload", "Обновить"), #selector(reload), "r", mine: true),

@@ -1,0 +1,52 @@
+.find-bar {
+  position: absolute;
+  z-index: 2;
+  top: var(--heading-height);
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  width: min(330px, calc(100% - 28px));
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  animation: appear 0.14s var(--ease);
+}
+.find-bar input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--fg);
+  font-size: 13px;
+}
+.find-bar input::-webkit-search-cancel-button {
+  display: none;
+}
+.find-count {
+  padding: 0 6px;
+  color: var(--sub);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.find-bar button {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+.find-bar button svg {
+  width: 14px;
+  height: 14px;
+}
+::highlight(forma-find) {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+::highlight(forma-find-current) {
+  background: var(--accent);
+  color: var(--bg);
+}

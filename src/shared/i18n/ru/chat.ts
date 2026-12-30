@@ -1,4 +1,12 @@
 export const chat = {
+  // Search in a chat.
+  "Find in this chat": "Найти в этом чате",
+  "Previous match": "Предыдущее совпадение",
+  "Next match": "Следующее совпадение",
+  "Close search": "Закрыть поиск",
+  "{current} of {total}": "{current} из {total}",
+  "No matches": "Не найдено",
+
   // Sending and the connection.
   "The message is {bytes} bytes. The limit is 262144 bytes.":
     "Размер сообщения {bytes} байт. Лимит 262144 байта.",
