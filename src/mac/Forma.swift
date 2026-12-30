@@ -288,6 +288,74 @@ final class Updates {
   }
 }
 
+// MARK: Wheel
+
+// WebKit jumps by a whole step for every click of a mouse wheel, where Chrome slides. This
+// turns a step into small moves, one for each frame. A trackpad and a Magic Mouse send such
+// moves themselves and go straight to the page.
+final class PageView: WKWebView {
+  // The size of one line for a wheel, in WebKit and Chrome alike.
+  private let line = 40.0
+  // In this time about two thirds of the way is done.
+  private let pace = 0.055
+  private var left = CGVector.zero
+  private var step: CGEvent?
+  private var link: CADisplayLink?
+  private var last = 0.0
+
+  override func scrollWheel(with event: NSEvent) {
+    guard !event.hasPreciseScrollingDeltas, event.momentumPhase.isEmpty,
+      event.modifierFlags.isDisjoint(with: [.command, .control]),
+      !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+      let copy = event.cgEvent?.copy()
+    else {
+      stop()
+      return super.scrollWheel(with: event)
+    }
+    let x = event.scrollingDeltaX * line, y = event.scrollingDeltaY * line
+    // A turn back starts at once, without finishing the way there.
+    left.dx = left.dx * x < 0 ? x : left.dx + x
+    left.dy = left.dy * y < 0 ? y : left.dy + y
+    // Without a window, the place in an event is read as is. The page takes it from there.
+    for field: UInt32 in [51, 91, 92] {
+      copy.setIntegerValueField(CGEventField(rawValue: field)!, value: 0)
+    }
+    copy.location = CGPoint(
+      x: event.locationInWindow.x,
+      y: (NSScreen.screens.first?.frame.height ?? 0) - event.locationInWindow.y)
+    step = copy
+    guard link == nil else { return }
+    last = CACurrentMediaTime()
+    link = displayLink(target: self, selector: #selector(move))
+    link?.add(to: .main, forMode: .common)
+  }
+  @objc private func move(_ link: CADisplayLink) {
+    let now = CACurrentMediaTime(), part = 1 - exp((last - now) / pace)
+    last = now
+    // Whole pixels, or slow text trembles. The last ones go together.
+    func take(_ rest: inout CGFloat) -> CGFloat {
+      let way = abs(rest) < 2 ? rest.rounded() : (rest * part).rounded(.awayFromZero)
+      rest = abs(rest) < 2 ? 0 : rest - way
+      return way
+    }
+    let x = take(&left.dx), y = take(&left.dy)
+    if x != 0 || y != 0, let event = step?.copy() {
+      event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+      event.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value: Int64(y))
+      event.setIntegerValueField(.scrollWheelEventPointDeltaAxis2, value: Int64(x))
+      event.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1, value: y / 10)
+      event.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2, value: x / 10)
+      if let small = NSEvent(cgEvent: event) { super.scrollWheel(with: small) }
+    }
+    if left == .zero { stop() }
+  }
+  private func stop() {
+    link?.invalidate()
+    link = nil
+    left = .zero
+  }
+}
+
 // MARK: Window
 
 @MainActor
@@ -327,7 +395,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     configuration.preferences.tabFocusesLinks = true
     configuration.userContentController.add(self, name: "bar")
     configuration.userContentController.add(self, name: "update")
-    web = WKWebView(frame: .zero, configuration: configuration)
+    web = PageView(frame: .zero, configuration: configuration)
     web.navigationDelegate = self
     web.uiDelegate = self
     web.allowsMagnification = false
