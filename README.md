@@ -7,9 +7,10 @@ A light and fast Mac app for Claude Code and Codex. Many chats fit in one window
 ![Four chats in one Forma window](docs/screenshots/chats.en.png)
 
 - **Fast.** The server is up in about 0.4 s and the page in about 0.2 s (measured on an Apple M2 Pro).
-- **Light.** A native macOS window and a page in plain TypeScript. No Electron and no UI framework.
+- **Light.** A 31 MB download: a native macOS window and a page in plain TypeScript. No Electron and no UI framework.
 - **Many chats in one window.** Drag a chat from the sidebar to the edge of another one to split the window. Claude Code and Codex can work next to each other.
 - **Your own accounts.** Forma uses the `claude` and `codex` you are already signed in to. Chats started in the terminal show up too.
+- **Search and dictation.** Find any chat by its words, or a passage in the open one. Dictate instead of typing: your speech is recognized on your Mac.
 
 Only Claude Code and Codex are supported for now.
 
@@ -18,11 +19,22 @@ Only Claude Code and Codex are supported for now.
 1. Download `Forma.dmg` from the [latest release](https://github.com/violoctecia/forma/releases/latest) and drag Forma to Applications.
 2. Open it. The app is not signed with a paid Apple account, so macOS stops it the first time. Click **Done**, not Move to Trash, then go to System Settings → Privacy & Security and click **Open Anyway** at the bottom.
 
-You need a Mac with Apple silicon, macOS 15 or newer, and Claude Code, Codex or both, signed in. Nothing else: the app carries its own server.
+You need a Mac with Apple silicon, macOS 15 or newer, and Claude Code, Codex or both. Sign in to Claude Code with a Claude subscription and to Codex with ChatGPT: Forma does not accept API keys yet. Nothing else: the app carries its own server.
 
 Forma looks for a new version on GitHub once an hour and downloads it. **Update** then appears in the sidebar, and one click restarts the app. Otherwise the new version is there the next time you open Forma.
 
 Closing the window leaves the answers running. Quitting Forma stops them, and it asks first.
+
+## Shortcuts
+
+| Keys | What they do                          |
+| ---- | ------------------------------------- |
+| ⌥N   | new chat                              |
+| ⌘K   | search in all chats                   |
+| ⌘F   | search in the open chat               |
+| ⌃⇧D  | dictate                               |
+| ⌘B   | narrow or wide sidebar                |
+| ⌘↩   | one chat on the whole window and back |
 
 ## Settings
 
@@ -43,15 +55,15 @@ This builds Forma and puts it into `~/Applications`. `npm start` runs it without
 
 ## Commands
 
-| Command          | What it does                                    |
-| ---------------- | ----------------------------------------------- |
-| `npm run app`    | builds Forma.app and puts it into `~/Applications` |
-| `npm run app:dmg` | builds `dist/Forma.dmg` to give to other people |
-| `npm start`      | starts Forma from source in a Chrome window               |
-| `npm stop`       | stops that Forma, along with any unfinished answer   |
-| `npm test`       | runs all tests, some of them in Chrome. `FORMA_WEBKIT=1` switches to the engine of the app          |
-| `npm run check`  | checks types, lint rules and formatting         |
-| `npm run format` | formats the code                                |
+| Command           | What it does                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| `npm run app`     | builds Forma.app and puts it into `~/Applications`                                         |
+| `npm run app:dmg` | builds `dist/Forma.dmg` to give to other people                                            |
+| `npm start`       | starts Forma from source in a Chrome window                                                |
+| `npm stop`        | stops that Forma, along with any unfinished answer                                         |
+| `npm test`        | runs all tests, some of them in Chrome. `FORMA_WEBKIT=1` switches to the engine of the app |
+| `npm run check`   | checks types, lint rules and formatting                                                    |
+| `npm run format`  | formats the code                                                                           |
 
 ## Project layout
 
@@ -68,4 +80,4 @@ The app keeps its settings and service data in `~/Library/Application Support/Fo
 
 ## License
 
-[MIT](LICENSE). The icons are Fluent UI System Icons by Microsoft, also MIT. Voice input downloads [TinyASR](https://github.com/dkaraush/tinyasr) by Telegram, which has its own license, GPL-3.0. The Claude Agent SDK inside the app belongs to Anthropic and follows [its terms](https://code.claude.com/docs/en/legal-and-compliance).
+[MIT](LICENSE). The icons are Fluent UI System Icons by Microsoft, and the Ocean theme comes from [T3 Code](https://github.com/pingdotgg/t3code). Both are MIT too. Voice input downloads [TinyASR](https://github.com/dkaraush/tinyasr) by Telegram, which has its own license, GPL-3.0. The Claude Agent SDK inside the app belongs to Anthropic and follows [its terms](https://code.claude.com/docs/en/legal-and-compliance).
