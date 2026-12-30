@@ -186,13 +186,15 @@ export default async (p: Page) => {
     await stage
       .locator("span")
       .evaluate((el) =>
-        el.getAnimations().some((a) => (a as CSSAnimation).animationName === "work-shimmer"),
+        el
+          .getAnimations({ subtree: true })
+          .some((a) => (a as CSSAnimation).animationName === "work-shimmer"),
       ),
   );
   await p.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(
-    await stage.locator("span").evaluate((el) => getComputedStyle(el).animationName),
-    "none",
+    await stage.locator("span").evaluate((el) => el.getAnimations({ subtree: true }).length),
+    0,
   );
   if (await p.evaluate(() => matchMedia("(hover: hover) and (pointer: fine)").matches)) {
     const answer = pane.locator(".answer").first();

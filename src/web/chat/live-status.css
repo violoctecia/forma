@@ -31,21 +31,29 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* A veil with a gap slides over bright text, which looks like a light passing by. Moving
+   a layer costs nothing, while a moving gradient draws the text again in every frame. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .work-status span {
-    background: linear-gradient(110deg, var(--muted) 35%, var(--fg) 50%, var(--muted) 65%) 100% 0 /
-      250% 100%;
-    background-clip: text;
-    color: transparent;
-    animation:
-      work-shimmer 2.6s linear infinite,
-      work-in 180ms var(--ease);
+    position: relative;
+    color: var(--fg);
+    animation: work-in 180ms var(--ease);
+  }
+  .work-status span::after {
+    --veil: color-mix(in srgb, var(--bg) 43%, transparent);
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 250%;
+    background: linear-gradient(110deg, var(--veil) 35%, transparent 50%, var(--veil) 65%);
+    transform: translateX(-60%);
+    animation: work-shimmer 2.6s linear infinite;
   }
 }
 @keyframes work-shimmer {
   70%,
   100% {
-    background-position: 0 0;
+    transform: none;
   }
 }
 @keyframes work-in {
