@@ -5,6 +5,7 @@ import "./style.css";
 import "./sidebar/sidebar.css";
 import "./voice/voice.css";
 import { mountAppearance } from "./settings/appearance.ts";
+import { keepPage } from "./settings/page-copy.ts";
 import { settingsButton } from "./settings/settings.ts";
 import { LayoutGrid, PanelLeft, Plus, Search, SquarePen } from "./ui/icons.ts";
 import { $, action, closeMenu, el, ic } from "./ui/ui.ts";
@@ -55,6 +56,7 @@ $("#empty").append(
   action(LayoutGrid, t("Restore the default layout"), () => reset(true)),
 );
 restoreLayout();
+keepPage();
 
 let targetHandled = false;
 function openLinkedSession() {

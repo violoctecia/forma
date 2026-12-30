@@ -47,6 +47,7 @@ async function exercise(p: Page, automatic: boolean) {
       return ok({ items, version, canSteer: items.length > 0, turn: "active" });
     if (d.action === "prepare") return ok({});
     if (d.action === "usage") return ok({ limits: [] });
+    if (d.action === "page") return r.fulfill({ json: {} });
     requests.push(d);
     if (d.queue) {
       items = [{ id: d.clientId, key, preview: d.text, text: d.text, editable: true }];

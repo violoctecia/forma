@@ -44,6 +44,7 @@ export default async (p: Page) => {
       return ok({ done: true, text: "Ответ готов", usage });
     }
     if (d.action === "prepare") return ok({});
+    if (d.action === "page") return route.fulfill({ json: {} });
     requests.push(d);
     if (requests.length === 2) return ok({ error: "Ошибка сжатия" });
     if (requests.length === 1) {

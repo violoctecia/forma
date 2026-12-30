@@ -286,6 +286,12 @@ export function turns(dir?: string) {
     offer,
     ending,
     abandoned,
+    // Answers in progress and the commands they left in the background.
+    running: () =>
+      [...streams.values()].filter(
+        ({ writableEnded, state }) =>
+          !writableEnded && (state.tasks?.length || !(state.turnDone || state.claudeReady)),
+      ).length,
     has: (data: TurnRequest) =>
       streams.has(data.clientId) ||
       !!(

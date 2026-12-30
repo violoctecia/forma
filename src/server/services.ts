@@ -8,6 +8,7 @@ import { codexSpare } from "./codex/codex-spare.ts";
 import { prunePdfs } from "./pdf-files.ts";
 import { createIndex, type SessionIndex } from "./sessions/create-index.ts";
 import { historyDelta } from "./sessions/history-delta.ts";
+import { pageCopy } from "./page-copy.ts";
 import { codexReaders } from "./sessions/reply-reader.ts";
 import type { NativeTarget } from "./sessions/session-index.ts";
 import { turns } from "./sessions/turn-stream.ts";
@@ -70,6 +71,7 @@ export function createServices(root: string, dir: string) {
     threads: join(dir, "threads"),
     streams,
     places,
+    page: pageCopy(dir),
     sessions,
     spares,
     folderOf,

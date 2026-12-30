@@ -1,0 +1,460 @@
+// The window of Forma.app. It starts the built-in server, shows its page in the
+// system's own web view and stops the server on quit.
+//   FORMA_PORT, FORMA_DATA_DIR, FORMA_LOG  another address and files, for tests
+import AppKit
+import WebKit
+
+let russian = Locale.preferredLanguages.first?.range(of: "^(ru|uk|be)\\b", options: .regularExpression) != nil
+func t(_ en: String, _ ru: String) -> String { russian ? ru : en }
+
+let environment = ProcessInfo.processInfo.environment
+let port = environment["FORMA_PORT"].flatMap(Int.init) ?? 5194
+let address = URL(string: "http://127.0.0.1:\(port)/")!
+let home = FileManager.default.homeDirectoryForCurrentUser
+let logFile = environment["FORMA_LOG"].map { URL(filePath: $0) }
+  ?? home.appending(path: "Library/Logs/Forma.log")
+
+// MARK: Server
+
+@MainActor
+final class Server {
+  enum Failure: Error { case portTaken, stopped(String) }
+  private var process: Process?
+  private var failures = 0
+  private var stopping = false
+  // Set when a Forma started from the terminal already answers. It is not ours to stop.
+  private(set) var attached = false
+  var onReady: () -> Void = {}
+  var onFailure: (Failure) -> Void = { _ in }
+
+  func start() {
+    stopping = false
+    Task {
+      if await answers() {
+        attached = true
+        onReady()
+        watch()
+      } else {
+        attached = false
+        launch()
+      }
+    }
+  }
+  func retry() {
+    failures = 0
+    start()
+  }
+
+  private func launch() {
+    guard !stopping else { return }
+    let resources = Bundle.main.resourceURL!
+    var values = environment
+    values["FORMA_APP"] = "1"
+    if values["FORMA_DATA_DIR"] == nil {
+      values["FORMA_DATA_DIR"] = home.appending(path: "Library/Application Support/Forma").path
+    }
+    FileManager.default.createFile(
+      atPath: logFile.path, contents: nil, attributes: [.posixPermissions: 0o600])
+    let log = try? FileHandle(forWritingTo: logFile)
+    let next = Process()
+    next.executableURL = Bundle.main.url(forAuxiliaryExecutable: "forma-server")
+    next.arguments = [
+      "--disable-warning=ExperimentalWarning",
+      resources.appending(path: "server/server.js").path,
+      resources.appending(path: "page").path, String(port),
+    ]
+    next.environment = values
+    next.currentDirectoryURL = home
+    // The server stops when this pipe closes, so it never outlives a crashed app.
+    next.standardInput = Pipe()
+    next.standardOutput = log ?? FileHandle.nullDevice
+    next.standardError = log ?? FileHandle.nullDevice
+    next.terminationHandler = { ended in
+      let status = ended.terminationStatus
+      Task { @MainActor in self.ended(status) }
+    }
+    do { try next.run() } catch { return onFailure(.stopped(error.localizedDescription)) }
+    process = next
+    Task {
+      while process === next {
+        if await answers() {
+          failures = 0
+          return onReady()
+        }
+        try? await Task.sleep(for: .milliseconds(50))
+      }
+    }
+  }
+
+  private func ended(_ status: Int32) {
+    process = nil
+    if stopping { return }
+    if status == 98 { return onFailure(.portTaken) }
+    failures += 1
+    if failures >= 3 {
+      let log = (try? String(contentsOf: logFile, encoding: .utf8)) ?? ""
+      return onFailure(.stopped(String(log.suffix(500)).trimmingCharacters(in: .whitespacesAndNewlines)))
+    }
+    let delay = 500 * (1 << (failures - 1))
+    Task {
+      try? await Task.sleep(for: .milliseconds(delay))
+      if !stopping { start() }
+    }
+  }
+
+  // The other Forma can be stopped or restarted while the window is open.
+  private func watch() {
+    Task {
+      var silent = 0
+      while attached && !stopping {
+        try? await Task.sleep(for: .seconds(3))
+        silent = await answers() ? 0 : silent + 1
+        if silent == 4 { return start() }
+      }
+    }
+  }
+
+  private func answers() async -> Bool {
+    var request = URLRequest(url: address, cachePolicy: .reloadIgnoringLocalCacheData)
+    request.timeoutInterval = 2
+    guard let (data, _) = try? await URLSession.shared.data(for: request) else { return false }
+    return String(decoding: data, as: UTF8.self).contains("<title>Forma")
+  }
+
+  // Answers that would be cut by quitting.
+  func running() async -> Int {
+    guard process != nil else { return 0 }
+    var request = URLRequest(url: address.appending(path: "__forma/sessions"))
+    request.httpMethod = "POST"
+    request.timeoutInterval = 2
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.setValue("1", forHTTPHeaderField: "X-Forma")
+    request.setValue("http://127.0.0.1:\(port)", forHTTPHeaderField: "Origin")
+    request.httpBody = Data(#"{"action":"running"}"#.utf8)
+    guard let (data, _) = try? await URLSession.shared.data(for: request),
+      let answer = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    else { return 0 }
+    return answer["running"] as? Int ?? 0
+  }
+
+  func stop() async {
+    stopping = true
+    guard let process, process.isRunning else { return }
+    process.terminate()
+    for _ in 0..<50 where process.isRunning { try? await Task.sleep(for: .milliseconds(100)) }
+    if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+  }
+}
+
+// MARK: Window
+
+@MainActor
+final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate,
+  WKUIDelegate, WKDownloadDelegate
+{
+  private let server = Server()
+  private var window: NSWindow!
+  private var web: WKWebView!
+  private var color: NSKeyValueObservation?
+  private var loaded = false
+
+  func applicationDidFinishLaunching(_: Notification) {
+    UserDefaults.standard.register(defaults: ["zoom": 1.0])
+    NSApp.mainMenu = menu()
+    openWindow()
+    server.onReady = { [self] in
+      // After a restart the page reconnects by itself and keeps what was typed.
+      if !loaded { web.load(URLRequest(url: address)) }
+      loaded = true
+    }
+    server.onFailure = { [self] failure in Task { await report(failure) } }
+    server.start()
+  }
+
+  private func openWindow() {
+    let configuration = WKWebViewConfiguration()
+    configuration.preferences.isElementFullscreenEnabled = true
+    // Tab reaches buttons in the page, as it does in Chrome.
+    configuration.preferences.tabFocusesLinks = true
+    web = WKWebView(frame: .zero, configuration: configuration)
+    web.navigationDelegate = self
+    web.uiDelegate = self
+    web.allowsMagnification = false
+    web.pageZoom = UserDefaults.standard.double(forKey: "zoom")
+    window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 1320, height: 860),
+      styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+      backing: .buffered, defer: false)
+    window.title = "Forma"
+    window.titleVisibility = .hidden
+    window.titlebarAppearsTransparent = true
+    window.isReleasedWhenClosed = false
+    window.minSize = NSSize(width: 420, height: 360)
+    window.tabbingMode = .disallowed
+    window.contentView = web
+    updateStrip()
+    window.delegate = self
+    window.center()
+    window.setFrameAutosaveName("Forma")
+    // The empty window and an overscrolled page take the color of the chosen theme.
+    if let saved = UserDefaults.standard.array(forKey: "background") as? [Double], saved.count == 3 {
+      paint(NSColor(srgbRed: saved[0], green: saved[1], blue: saved[2], alpha: 1))
+    }
+    color = web.observe(\.underPageBackgroundColor) { [weak self] web, _ in
+      MainActor.assumeIsolated {
+        // Until the page is drawn, this is the color of macOS.
+        guard let self, self.loaded, !web.isLoading, let color = web.underPageBackgroundColor.usingColorSpace(.sRGB)
+        else { return }
+        self.window.backgroundColor = color
+        self.tintButtons(color)
+        UserDefaults.standard.set(
+          [color.redComponent, color.greenComponent, color.blueComponent].map(Double.init),
+          forKey: "background")
+      }
+    }
+    window.makeKeyAndOrderFront(nil)
+    window.makeFirstResponder(web)
+    NSApp.activate()
+  }
+  // The page leaves room for the window buttons, which full screen hides.
+  private func updateStrip() {
+    let height = window.styleMask.contains(.fullScreen)
+      ? 0 : (window.frame.height - window.contentLayoutRect.height) / web.pageZoom
+    let script = "document.documentElement.style.setProperty('--strip', '\(height)px')"
+    let controller = web.configuration.userContentController
+    controller.removeAllUserScripts()
+    controller.addUserScript(
+      WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    web.evaluateJavaScript(script)
+  }
+  func windowDidEnterFullScreen(_: Notification) { updateStrip() }
+  func windowDidExitFullScreen(_: Notification) { updateStrip() }
+  // The page can be light while macOS is dark. Only the buttons follow the page, or
+  // the page would no longer see the theme of macOS.
+  private func tintButtons(_ color: NSColor) {
+    let light = color.brightnessComponent > 0.5
+    window.standardWindowButton(.closeButton)?.superview?.appearance =
+      NSAppearance(named: light ? .aqua : .darkAqua)
+  }
+  private func paint(_ color: NSColor) {
+    window.backgroundColor = color
+    tintButtons(color)
+    web.underPageBackgroundColor = color
+  }
+
+  // Dialogs and quitting wait for an answer inside AppKit. Started from a task,
+  // they would hold up every other one, so they start from the run loop.
+  private func outsideTasks(_ work: @escaping @MainActor () -> Void) {
+    RunLoop.main.perform(inModes: [.common]) { MainActor.assumeIsolated(work) }
+  }
+  private func ask(_ alert: NSAlert) async -> Bool {
+    await withCheckedContinuation { answer in
+      outsideTasks {
+        NSApp.activate()
+        answer.resume(returning: alert.runModal() == .alertFirstButtonReturn)
+      }
+    }
+  }
+  private func report(_ failure: Server.Failure) async {
+    let alert = NSAlert()
+    alert.alertStyle = .critical
+    switch failure {
+    case .portTaken:
+      alert.messageText = t("Forma cannot start", "Forma не может запуститься")
+      alert.informativeText = t(
+        "Another program uses port \(port). Close it and try again.",
+        "Порт \(port) занят другой программой. Закрой её и попробуй ещё раз.")
+    case .stopped(let log):
+      alert.messageText = t("Forma has stopped", "Forma остановилась")
+      alert.informativeText =
+        (log.isEmpty ? "" : log + "\n\n") + t("Log: ", "Журнал: ") + "~/Library/Logs/Forma.log"
+    }
+    alert.addButton(withTitle: t("Try Again", "Повторить"))
+    alert.addButton(withTitle: t("Quit", "Завершить"))
+    if await ask(alert) {
+      server.retry()
+    } else {
+      outsideTasks { NSApp.terminate(nil) }
+    }
+  }
+
+  // MARK: Life of the app
+
+  // Closing the window leaves the answers running, as in other Mac apps.
+  func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }
+  func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows visible: Bool) -> Bool {
+    if !visible { window.makeKeyAndOrderFront(nil) }
+    return true
+  }
+  func applicationSupportsSecureRestorableState(_: NSApplication) -> Bool { true }
+  func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply {
+    Task {
+      let running = await server.running()
+      if running > 0 {
+        let alert = NSAlert()
+        alert.messageText = t("Quit while an answer is running?", "Завершить, пока идёт ответ?")
+        alert.informativeText = t(
+          "Answers running now: \(running). Quitting stops them. Close the window instead to let them finish.",
+          "Сейчас отвечают чаты: \(running). Завершение остановит их. Чтобы они доработали, просто закрой окно.")
+        alert.addButton(withTitle: t("Cancel", "Отмена"))
+        alert.addButton(withTitle: t("Stop and Quit", "Остановить и завершить"))
+        if await ask(alert) {
+          return NSApp.reply(toApplicationShouldTerminate: false)
+        }
+      }
+      // The page saves the last typed words when it goes away.
+      _ = try? await web.evaluateJavaScript("dispatchEvent(new Event('pagehide')), 0")
+      await server.stop()
+      NSApp.reply(toApplicationShouldTerminate: true)
+    }
+    return .terminateLater
+  }
+
+  // MARK: Page
+
+  private func ours(_ url: URL?) -> Bool {
+    url?.scheme == address.scheme && url?.host() == address.host() && url?.port == address.port
+  }
+  private func openOutside(_ url: URL?) {
+    guard let url, ["http", "https", "mailto"].contains(url.scheme ?? "") else { return }
+    NSWorkspace.shared.open(url)
+  }
+  func webView(_: WKWebView, decidePolicyFor action: WKNavigationAction) async
+    -> WKNavigationActionPolicy
+  {
+    if action.shouldPerformDownload { return .download }
+    let url = action.request.url
+    if ours(url) || url?.scheme == "about" || url?.scheme == "blob" { return .allow }
+    if action.targetFrame?.isMainFrame != false { openOutside(url) }
+    return .cancel
+  }
+  func webView(
+    _: WKWebView, createWebViewWith _: WKWebViewConfiguration, for action: WKNavigationAction,
+    windowFeatures _: WKWindowFeatures
+  ) -> WKWebView? {
+    openOutside(action.request.url)
+    return nil
+  }
+  func webViewWebContentProcessDidTerminate(_ web: WKWebView) { web.reload() }
+  func webView(
+    _: WKWebView, decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
+    initiatedBy _: WKFrameInfo, type: WKMediaCaptureType
+  ) async -> WKPermissionDecision {
+    // macOS still asks about the microphone itself.
+    type == .microphone && origin.host == address.host() && origin.port == port ? .grant : .deny
+  }
+  func webView(
+    _: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame _: WKFrameInfo
+  ) async -> [URL]? {
+    let panel = NSOpenPanel()
+    panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+    panel.canChooseDirectories = parameters.allowsDirectories
+    return await panel.beginSheetModal(for: window) == .OK ? panel.urls : nil
+  }
+
+  // MARK: Downloads
+
+  func webView(_: WKWebView, navigationAction _: WKNavigationAction, didBecome download: WKDownload) {
+    download.delegate = self
+  }
+  func download(_: WKDownload, decideDestinationUsing _: URLResponse, suggestedFilename name: String)
+    async -> URL?
+  {
+    let panel = NSSavePanel()
+    panel.nameFieldStringValue = name
+    panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+    guard await panel.beginSheetModal(for: window) == .OK, let url = panel.url else { return nil }
+    // The panel has already asked about replacing. A download does not replace by itself.
+    try? FileManager.default.removeItem(at: url)
+    return url
+  }
+  func download(_: WKDownload, didFailWithError error: Error, resumeData _: Data?) {
+    if (error as NSError).code == NSURLErrorCancelled { return }
+    Task { _ = await ask(NSAlert(error: error)) }
+  }
+
+  // MARK: Menu
+
+  @objc private func settings() {
+    window.makeKeyAndOrderFront(nil)
+    web.evaluateJavaScript("document.querySelector('.settings-button')?.click()")
+  }
+  @objc private func reload() { web.reload() }
+  @objc private func zoomIn() { zoom(web.pageZoom + 0.1) }
+  @objc private func zoomOut() { zoom(web.pageZoom - 0.1) }
+  @objc private func actualSize() { zoom(1) }
+  private func zoom(_ value: Double) {
+    web.pageZoom = min(2, max(0.6, value))
+    UserDefaults.standard.set(web.pageZoom, forKey: "zoom")
+    updateStrip()
+  }
+  private func menu() -> NSMenu {
+    let bar = NSMenu()
+    func add(_ title: String, _ items: [NSMenuItem]) -> NSMenu {
+      let menu = NSMenu(title: title)
+      menu.items = items
+      let item = NSMenuItem()
+      item.submenu = menu
+      bar.addItem(item)
+      return menu
+    }
+    func item(
+      _ title: String, _ action: Selector?, _ key: String = "",
+      _ modifiers: NSEvent.ModifierFlags = .command, mine: Bool = false
+    ) -> NSMenuItem {
+      let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+      item.keyEquivalentModifierMask = modifiers
+      if mine { item.target = self }
+      return item
+    }
+    _ = add("Forma", [
+      item(t("About Forma", "О программе Forma"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+      .separator(),
+      item(t("Settings…", "Настройки…"), #selector(settings), ",", mine: true),
+      .separator(),
+      item(t("Hide Forma", "Скрыть Forma"), #selector(NSApplication.hide(_:)), "h"),
+      item(
+        t("Hide Others", "Скрыть остальные"), #selector(NSApplication.hideOtherApplications(_:)), "h",
+        [.command, .option]),
+      item(t("Show All", "Показать все"), #selector(NSApplication.unhideAllApplications(_:))),
+      .separator(),
+      item(t("Quit Forma", "Завершить Forma"), #selector(NSApplication.terminate(_:)), "q"),
+    ])
+    _ = add(t("Edit", "Правка"), [
+      item(t("Undo", "Отменить"), Selector(("undo:")), "z"),
+      item(t("Redo", "Повторить"), Selector(("redo:")), "z", [.command, .shift]),
+      .separator(),
+      item(t("Cut", "Вырезать"), #selector(NSText.cut(_:)), "x"),
+      item(t("Copy", "Скопировать"), #selector(NSText.copy(_:)), "c"),
+      item(t("Paste", "Вставить"), #selector(NSText.paste(_:)), "v"),
+      item(
+        t("Paste and Match Style", "Вставить без форматирования"),
+        #selector(NSTextView.pasteAsPlainText(_:)), "v", [.command, .option, .shift]),
+      item(t("Select All", "Выбрать все"), #selector(NSText.selectAll(_:)), "a"),
+    ])
+    _ = add(t("View", "Вид"), [
+      item(t("Reload", "Обновить"), #selector(reload), "r", mine: true),
+      .separator(),
+      item(t("Actual Size", "Обычный размер"), #selector(actualSize), "0", mine: true),
+      item(t("Zoom In", "Увеличить"), #selector(zoomIn), "=", mine: true),
+      item(t("Zoom Out", "Уменьшить"), #selector(zoomOut), "-", mine: true),
+      .separator(),
+      item(
+        t("Enter Full Screen", "На весь экран"), #selector(NSWindow.toggleFullScreen(_:)), "f",
+        [.command, .control]),
+    ])
+    NSApp.windowsMenu = add(t("Window", "Окно"), [
+      item(t("Minimize", "Свернуть"), #selector(NSWindow.performMiniaturize(_:)), "m"),
+      item(t("Zoom", "Изменить масштаб"), #selector(NSWindow.performZoom(_:))),
+      item(t("Close", "Закрыть"), #selector(NSWindow.performClose(_:)), "w"),
+    ])
+    return bar
+  }
+}
+
+MainActor.assumeIsolated {
+  let delegate = App()
+  NSApplication.shared.delegate = delegate
+  NSApplication.shared.setActivationPolicy(.regular)
+  NSApplication.shared.run()
+}

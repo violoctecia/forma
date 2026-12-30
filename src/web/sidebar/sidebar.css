@@ -13,6 +13,7 @@ body > aside#sidebar {
   flex-direction: column;
   padding: 8px 8px 8px;
   border: none;
+  border-top: var(--strip, 0px) solid transparent;
   background: var(--side);
 }
 .side-direct > aside#sidebar {
@@ -21,7 +22,7 @@ body > aside#sidebar {
 /* One seam with a grip on it. Catch the pointer on either side. */
 #side-handle {
   position: absolute;
-  inset-block: 0;
+  inset-block: calc(-1 * var(--strip, 0px)) 0;
   right: -6px;
   width: 14px;
   z-index: 5;

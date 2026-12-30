@@ -1,4 +1,5 @@
 import { t } from "./language.ts";
+import { keepPage } from "./settings/page-copy.ts";
 import { note } from "./ui/ui.ts";
 import { samples } from "./demo-chats.ts";
 import type { Chat, Store } from "./types.ts";
@@ -155,6 +156,7 @@ function persist() {
     }
     localStorage.setItem(key, JSON.stringify({ ...st, chats: [...merged.values()] }));
     previous = next;
+    keepPage();
   } catch {
     note(t("The browser has no room left for the draft"), false);
   }

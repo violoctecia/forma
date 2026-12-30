@@ -83,6 +83,15 @@ const actions: Record<string, Action> = {
     images: await sessions().previews(data.id, data.key, data.lookup),
   }),
 
+  // The page's own data, for a window that starts without any.
+  page: async ({ page }, data) =>
+    data.save === undefined
+      ? { page: await page.read() }
+      : (await page.save(data.save))
+        ? { ok: true }
+        : 400,
+  // Forma.app asks this before it quits.
+  running: ({ streams }) => ({ running: streams.running() }),
   archive: ({ places }, data) => (places.archive(data, data.on) ? { ok: true } : 400),
   async folders({ folderOf }, data) {
     const cwd = data.path === undefined && (await folderOf(data).catch(() => undefined));

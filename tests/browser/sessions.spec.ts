@@ -91,6 +91,7 @@ export default async (p: Page) => {
       });
     // The limits in the sidebar are always on.
     if (data.action === "usage") return send({ limits: [] });
+    if (data.action === "page") return route.fulfill({ json: {} });
     sends.push({ data, path: new URL(req.url()).pathname });
     const n = ids.indexOf(data.session);
     if (n < 0) return route.abort();

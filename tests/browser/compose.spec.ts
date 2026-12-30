@@ -64,6 +64,7 @@ export default async (p: Page) => {
         messages: d.rev === String(rev) ? undefined : messages,
       });
     if (d.action === "usage") return ok({ limits: [] });
+    if (d.action === "page") return r.fulfill({ json: {} });
     sends.push(d);
     if (fail) return r.fulfill({ status: 409 });
     if (d.queue) return ok({ queued: d.clientId, done: true });

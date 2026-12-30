@@ -1,3 +1,4 @@
+import { keepPage } from "./page-copy.ts";
 import type { Text } from "../language.ts";
 import "./palettes.css";
 
@@ -42,6 +43,7 @@ function load(legacyLight: boolean) {
 export function setAppearance(change: Partial<Appearance>) {
   apply({ ...current, ...change });
   localStorage.setItem(storageKey, JSON.stringify(current));
+  keepPage();
 }
 export function mountAppearance(legacyLight: boolean) {
   load(legacyLight);

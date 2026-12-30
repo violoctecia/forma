@@ -33,6 +33,8 @@ body,
 body {
   --ease: cubic-bezier(0.25, 0.75, 0.15, 1);
   margin: 0;
+  /* Forma.app draws the window buttons over the page and sets the height of their strip. */
+  padding-top: var(--strip, 0px);
   height: 100dvh;
   display: flex;
   overflow: hidden;

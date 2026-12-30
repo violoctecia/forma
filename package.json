@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node scripts/launch.ts",
     "stop": "node scripts/launch.ts stop",
-    "app": "node scripts/launch.ts app",
+    "app": "node scripts/build-app.ts",
+    "app:dmg": "node scripts/build-app.ts --dmg",
     "dev": "vite --host 127.0.0.1 --port 5194 --strictPort",
     "build": "vite build",
     "test": "node --test tests/unit/*.test.ts && node tests/browser/check.ts",

@@ -17,7 +17,8 @@ export interface Host {
 }
 
 const paths = ["/__forma/codex", "/__forma/claude", "/__forma/sessions", "/__forma/voice"];
-const questionLimit = 256 * 1024;
+// Room for the saved page, which a browser limits to about 5 MB.
+const questionLimit = 6 * 1024 * 1024;
 const messageLimit = 17 * 1024 * 1024;
 
 // Only a page of this server, on this computer.

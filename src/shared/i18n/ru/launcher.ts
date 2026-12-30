@@ -8,10 +8,6 @@ export const launcher = {
     "Порт {port} занят другой программой, её не трогаю",
   "Forma did not stop, process {pid}": "Forma не остановилась, процесс {pid}",
   "Forma stopped": "Forma остановлена",
-  "{path} is another app, not replacing it": "{path} — другое приложение, не заменяю",
-  "Forma and your projects are here.": "Здесь лежат Forma и твои проекты.",
-  "Forma did not start": "Forma не запустилась",
-  "Done: {path}": "Готово: {path}",
   "Forma is open: {address}": "Forma открыта: {address}",
   "Unknown command: {command}": "Неизвестная команда: {command}",
 } as const;

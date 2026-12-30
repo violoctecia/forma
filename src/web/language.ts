@@ -1,3 +1,4 @@
+import "./settings/page-copy.ts";
 import {
   parseLocalized,
   translate,

@@ -1,8 +1,7 @@
 // npm start  — start the local server if needed and open the Forma window
 // npm stop   — stop the server, with any answer it is still running
-// npm run app — put Forma.app into ~/Applications for Spotlight and the Dock
 import { execFile, spawn } from "node:child_process";
-import { cp, mkdir, open, readFile, rm, writeFile } from "node:fs/promises";
+import { open, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -102,48 +101,6 @@ async function stop() {
   console.log(t("Forma stopped"));
 }
 
-const quote = (s: string) => "'" + s.replaceAll("'", "'\\''") + "'";
-async function app() {
-  const target = join(process.env.FORMA_APPS || join(homedir(), "Applications"), "Forma.app");
-  const plist = join(target, "Contents", "Info.plist");
-  const known = await readFile(plist, "utf8").catch((e) =>
-    e.code === "ENOENT" ? "" : Promise.reject(e),
-  );
-  if (known && !known.includes("<string>local.forma.launcher</string>"))
-    throw Error(t("{path} is another app, not replacing it", { path: target }));
-  if (known) await rm(target, { recursive: true });
-  await mkdir(join(target, "Contents", "MacOS"), { recursive: true });
-  await mkdir(join(target, "Contents", "Resources"));
-  await cp(join(root, "assets", "forma.icns"), join(target, "Contents", "Resources", "forma.icns"));
-  await writeFile(
-    plist,
-    `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>CFBundleIdentifier</key><string>local.forma.launcher</string>
-  <key>CFBundleName</key><string>Forma</string>
-  <key>CFBundleExecutable</key><string>Forma</string>
-  <key>CFBundleIconFile</key><string>forma</string>
-  <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
-  <key>LSUIElement</key><true/>
-  <key>NSDesktopFolderUsageDescription</key><string>${t("Forma and your projects are here.")}</string>
-</dict></plist>
-`,
-  );
-  // An app gets a bare PATH. The login shell knows where node, codex and claude are.
-  await writeFile(
-    join(target, "Contents", "MacOS", "Forma"),
-    `#!/bin/zsh
-out=$(/bin/zsh -lic 'cd "$1" && exec node scripts/launch.ts' forma ${quote(root)} 2>&1) && exit 0
-/usr/bin/osascript -e 'on run argv' -e 'display alert "${t("Forma did not start")}" message (item 1 of argv)' -e 'end run' -- "\${out: -600}"
-exit 1
-`,
-    { mode: 0o755 },
-  );
-  console.log(t("Done: {path}", { path: target }));
-}
-
 const command = process.argv[2] || "start";
 try {
   if (command === "start") {
@@ -151,7 +108,6 @@ try {
     await show();
     console.log(t("Forma is open: {address}", { address }));
   } else if (command === "stop") await stop();
-  else if (command === "app") await app();
   else throw Error(t("Unknown command: {command}", { command }));
 } catch (e) {
   console.error((e as Error).message);

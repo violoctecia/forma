@@ -46,6 +46,7 @@ export default async (p: Page) => {
             ],
       });
     if (d.action) return ok({});
+    if (d.action === "page") return route.fulfill({ json: {} });
     sends.push(d);
     return ok({ done: true, text: "Ок", session: id });
   });
