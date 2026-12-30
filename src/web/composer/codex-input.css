@@ -1,7 +1,6 @@
 .permission-panel.codex-input {
   max-height: min(46cqh, 410px);
   overflow-y: auto;
-  scrollbar-width: thin;
   overscroll-behavior: contain;
   padding: 3px 6px 12px;
   border-bottom: 1px solid var(--line);

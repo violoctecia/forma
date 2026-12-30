@@ -8,6 +8,7 @@ import { mountAppearance } from "./settings/appearance.ts";
 import { keepPage } from "./settings/page-copy.ts";
 import { settingsButton } from "./settings/settings.ts";
 import { PanelLeft, Search, SquarePen } from "./ui/icons.ts";
+import { mountSelection } from "./ui/selection.ts";
 import { $, action, closeMenu, el, ic } from "./ui/ui.ts";
 import { save, st } from "./state.ts";
 import { mountDock, restoreLayout, show } from "./layout/dock.ts";
@@ -32,6 +33,7 @@ import { mountSidebar } from "./sidebar/sidebar.ts";
 
 mountAppearance(st.light);
 mountWindowBar();
+mountSelection();
 const usage = subscriptionUsage();
 $("#hide").innerHTML = ic(PanelLeft, 17);
 const toggleSidebar = mountSidebar(st, save, (compact) => {

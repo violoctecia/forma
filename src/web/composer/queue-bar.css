@@ -2,7 +2,6 @@
   margin: 0 12px;
   max-height: 0;
   overflow: auto;
-  scrollbar-width: thin;
   background: color-mix(in srgb, var(--bubble) 95%, transparent);
   backdrop-filter: blur(10px);
   color: var(--muted);

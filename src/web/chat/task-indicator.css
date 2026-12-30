@@ -70,7 +70,6 @@
   font-size: 13px;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 .task-caption {
   font-weight: 600;

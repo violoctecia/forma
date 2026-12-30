@@ -101,7 +101,6 @@
     padding-left: 0;
     max-height: 28cqh;
     overflow-y: auto;
-    scrollbar-width: thin;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -108,7 +108,6 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   overflow: auto;
-  scrollbar-width: thin;
   overscroll-behavior: contain;
 }
 .sub-section {

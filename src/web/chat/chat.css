@@ -20,7 +20,8 @@
   min-height: 0;
   /* The feed spans the full pane. Only its last row needs room to clear the composer. */
   --clearance: calc(var(--composer-height, 94px) + 6px);
-  padding: calc(var(--heading-height) + clamp(14px, 3.5cqh, 34px)) var(--gutter) var(--clearance);
+  padding: calc(var(--heading-height) + clamp(14px, 3.5cqh, 34px)) var(--gutter) var(--clearance)
+    calc(var(--gutter) + 6px);
   scroll-padding-top: calc(var(--heading-height) + 12px);
   scroll-padding-bottom: var(--clearance);
   /* Fade only the transcript behind the fixed title and composer. */
@@ -34,7 +35,9 @@
     black calc(100% - 42px - var(--tasks-height, 0px)),
     transparent calc(100% - 28px - var(--tasks-height, 0px))
   );
-  scrollbar-gutter: stable both-edges;
+  /* The bar always has its place, so a growing answer does not change its width. For
+     scrollbar-gutter WebKit counts the wide bar of macOS instead of this one. */
+  overflow-y: scroll;
 }
 .feed > * {
   max-width: var(--chat-width);

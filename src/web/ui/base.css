@@ -160,6 +160,38 @@ button kbd {
 ::selection {
   background: color-mix(in srgb, var(--accent) 24%, transparent);
 }
+.own-selection .feed :not(input, textarea)::selection {
+  background: transparent;
+}
+.own-selection .feed ::highlight(forma-text) {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.own-selection .feed :is([data-md-controls], [data-md-controls] *)::highlight(forma-text) {
+  background: transparent;
+}
+/* WebKit draws a wide track for scrollbar-width and scrollbar-color when a mouse
+   is connected, so the same thin bar is described here for every engine. */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--sub) 38%, transparent);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--sub) 62%, transparent);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--sub) 38%, transparent) transparent;
+  }
+}
 nav,
 .results,
 dialog,
@@ -169,8 +201,6 @@ textarea,
 .tokens,
 .sent-context {
   overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--sub) 32%, transparent) transparent;
   overscroll-behavior: contain;
 }
 aside {

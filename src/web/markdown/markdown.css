@@ -142,8 +142,6 @@
 .md-large {
   max-width: 100%;
   overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
   overscroll-behavior-x: contain;
 }
 .markdown :is(.md-table, pre):focus-visible {
@@ -273,7 +271,9 @@
 }
 .md-math[data-formula="block"] {
   display: block;
-  padding: 3px 1px;
+  /* A tall fraction sticks out of its line by a few pixels. */
+  padding: 6px 1px;
+  overflow-y: hidden;
 }
 .md-math .katex-display {
   margin: 0;
