@@ -2,6 +2,9 @@ import { plurals, type Plural } from "./plurals.ts";
 import { ru, type Text } from "./ru.ts";
 
 export type Language = "en" | "ru";
+// The language of Forma for people with these languages in their system.
+export const languageOf = (system: readonly string[]): Language =>
+  system.some((tag) => /^(ru|uk|be)\b/i.test(tag)) ? "ru" : "en";
 export type { Plural, Text };
 type Params = Record<string, unknown>;
 

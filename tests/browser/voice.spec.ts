@@ -42,9 +42,20 @@ export default async (p: Page) => {
       terminate() {
         this.gone = true;
       }
-      postMessage({ id, type, pcm }: { id: number; type: string; pcm: Float32Array }) {
+      postMessage({
+        id,
+        type,
+        pcm,
+        language,
+      }: {
+        id: number;
+        type: string;
+        pcm: Float32Array;
+        language: string;
+      }) {
         const answer = (data: unknown) =>
           setTimeout(() => this.gone || this.onmessage!({ data } as MessageEvent));
+        voice.language = language;
         if (type === "start") voice.takes.push([]);
         if (type === "cancel") voice.cancelled++;
         if (type === "audio") {
@@ -347,6 +358,16 @@ export default async (p: Page) => {
   await fresh.locator(".form textarea").pressSequentially("Новый");
   await p.waitForTimeout(150);
   assert.equal(prepared.length, 1);
+
+  // Russian speech stays Russian when only the interface is in English.
+  await p.evaluate(() => localStorage.setItem("forma.language", "en"));
+  await p.reload();
+  await p.waitForTimeout(850);
+  await p.locator(".chat .mic").first().click();
+  await p.locator(".voice-pill[data-state=recording]").waitFor();
+  assert.equal(await p.locator(".voice-pill").getAttribute("aria-label"), "Voice input");
+  await p.waitForFunction(() => voice.language);
+  assert.equal(await p.evaluate(() => voice.language), "ru");
   console.log(
     "OK — dictation, retry, silence, denied microphone, PDF, video and early Codex start",
   );

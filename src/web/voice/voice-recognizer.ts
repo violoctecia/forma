@@ -1,7 +1,7 @@
 // The page's side of voice-worker.js. All chats share one worker: the loaded
 // model takes about 120 MB, so it goes away when nobody has spoken for a while.
 import { language, t } from "../language.ts";
-import { localize } from "../../shared/i18n/text.ts";
+import { languageOf, localize } from "../../shared/i18n/text.ts";
 import type { Word } from "./voice-engine.ts";
 import type { VoiceReply, VoiceRequest } from "./voice-worker.ts";
 
@@ -14,6 +14,8 @@ interface Settle {
   resolve(value: unknown): void;
   reject(value: unknown): void;
 }
+// An English interface doesn't mean that the person speaks English to it.
+const spoken = languageOf([language, ...navigator.languages]);
 const quiet = 5 * 60000,
   stuck = 60000;
 let worker: Worker | undefined,
@@ -67,7 +69,8 @@ export function recognize(heard: Take["heard"]) {
     fail: (error) => end("reject", error),
   });
   const tell = (type: VoiceRequest["type"], pcm?: Float32Array) =>
-    takes.has(id) && worker!.postMessage({ id, type, pcm, language } satisfies VoiceRequest);
+    takes.has(id) &&
+    worker!.postMessage({ id, type, pcm, language: spoken } satisfies VoiceRequest);
   tell("start");
   return {
     push: (pcm: Float32Array) => tell("audio", pcm),

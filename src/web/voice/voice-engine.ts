@@ -88,7 +88,7 @@ export async function voiceEngine({
 
   // The Russian mode also writes English words and whole English sentences.
   // The English mode turns Russian into nonsense.
-  // So the page asks for the language of its interface.
+  // So the English mode is only for a person who has no Russian at all.
   return function listen(language: Language) {
     let session = checked((...error) =>
       lend(new TextEncoder().encode(language + "\0"), (code) =>

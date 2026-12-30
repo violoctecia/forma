@@ -29,6 +29,7 @@ declare var voice: {
   reply: string;
   error?: string;
   takes: number[][];
+  language?: string;
   cancelled: number;
   workers: number;
 };

@@ -1,5 +1,6 @@
 import "./settings/page-copy.ts";
 import {
+  languageOf,
   parseLocalized,
   translate,
   translateCount,
@@ -22,7 +23,7 @@ function choose(): Language {
     // Forma spoke only Russian before it had this setting.
     if (localStorage.getItem("forma.demo.v1")) return "ru";
   } catch {}
-  return /^(ru|uk|be)\b/i.test(navigator.language) ? "ru" : "en";
+  return languageOf([navigator.language]);
 }
 // Fixed until the window reloads: much of the interface is built only once.
 export const language = choose();

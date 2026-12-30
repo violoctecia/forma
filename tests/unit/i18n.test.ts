@@ -24,6 +24,7 @@ import {
   translate,
   translateCount,
   type Plural,
+  languageOf,
 } from "../../src/shared/i18n/text.ts";
 import { formatReply, question } from "../../src/shared/reply-format.ts";
 
@@ -196,4 +197,11 @@ test("A message that is only a picture is named by the page, not searched, and p
     JSON.parse(content.text).messages.map((m: { text: string }) => m.text),
     ["Image", "A bird"],
   );
+});
+
+test("One of the system languages is enough for Russian", () => {
+  assert.equal(languageOf(["ru-RU"]), "ru");
+  assert.equal(languageOf(["en-US", "uk"]), "ru");
+  assert.equal(languageOf(["en-US", "de"]), "en");
+  assert.equal(languageOf([]), "en");
 });
