@@ -19,7 +19,7 @@ export async function ownServer() {
   const server = await createServer({
     root,
     // Sharing the cache would swap files under the open Forma.
-    cacheDir: join(root, "node_modules", ".vite-check"),
+    cacheDir: join(root, "node_modules", process.env.FORMA_WEBKIT ? ".vite-webkit" : ".vite-check"),
     logLevel: "warn",
     // An edit made meanwhile must not reload a page in the middle of a check.
     server: { port: 0, watch: null, hmr: false },

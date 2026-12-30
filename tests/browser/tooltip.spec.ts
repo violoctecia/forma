@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import crossGap from "./fixtures/hover.ts";
 import capture from "./fixtures/capture.ts";
 
+// Safari steps over buttons unless Option is held. Forma.app turns this on for good.
+const tab = process.env.FORMA_WEBKIT ? "Alt+Tab" : "Tab";
 export default async (p: Page) => {
   const tip = p.locator("#tip");
   const bar = p.locator("#chat-brand .bar");
@@ -60,9 +62,9 @@ export default async (p: Page) => {
   // Keyboard users don't wait for the initial pointer delay.
   await p.emulateMedia({ reducedMotion: "reduce" });
   await input.focus();
-  await p.keyboard.press("Tab");
+  await p.keyboard.press(tab);
   await active(bar.locator(".attach"));
-  await p.keyboard.press("Tab");
+  await p.keyboard.press(tab);
   await active(model);
   assert.equal(await model.getAttribute("aria-describedby"), "detail tip");
   await model.evaluate((el) => {

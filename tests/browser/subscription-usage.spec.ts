@@ -42,7 +42,7 @@ export default async (p: Page) => {
     });
     await button.waitFor();
     const fill = button.locator(".sub-fill");
-    assert.equal(await fill.evaluate((n) => n.style.strokeDashoffset), String(used));
+    assert.equal(await fill.evaluate((n) => parseFloat(n.style.strokeDashoffset)), used);
     assert.equal(await fill.evaluate((n) => n.style.opacity), used < 100 ? "1" : "0");
   };
   // The wide sidebar has room for the numbers, the narrow one only for rings.

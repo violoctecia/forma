@@ -134,8 +134,9 @@ export function terminal(c: Chat, form: HTMLElement, q: HTMLTextAreaElement, liv
         );
       let pending = "",
         done = false;
-      for await (const chunk of response.body!.pipeThrough(new TextDecoderStream())) {
-        const lines = (pending + chunk).split("\n");
+      const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+      for (let part; !(part = await reader.read()).done;) {
+        const lines = (pending + part.value).split("\n");
         pending = lines.pop()!;
         for (const line of lines) {
           const event: TerminalEvent = parseAnswer(line);

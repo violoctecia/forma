@@ -112,7 +112,11 @@ export function mountQuoteAction(
   function update() {
     if (selecting) return;
     const next = passage(feed);
-    if (!next) return hide();
+    if (!next) {
+      // WebKit drops the selection when the button takes the focus. The quote is kept here.
+      if (!button.contains(document.activeElement)) hide();
+      return;
+    }
     ranges = next;
     reposition();
   }

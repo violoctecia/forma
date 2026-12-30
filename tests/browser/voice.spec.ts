@@ -55,7 +55,8 @@ export default async (p: Page) => {
           answer(voice.error ? { error: voice.error } : { id, final: words(voice.reply) });
       }
     } as typeof Worker;
-    navigator.mediaDevices.getUserMedia = async () => {
+    // On the prototype: WebKit can drop the navigator's object along with its replaced method.
+    MediaDevices.prototype.getUserMedia = async () => {
       if (window.deny) throw new DOMException("", "NotAllowedError");
       const audio = new AudioContext(),
         tone = audio.createOscillator(),

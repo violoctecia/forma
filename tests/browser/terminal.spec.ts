@@ -12,6 +12,7 @@ export default async (p: Page) => {
   const { terminalCommand } = await import("../../src/server/terminal-server.ts");
   const folder = realpathSync(mkdtempSync(join(tmpdir(), "forma-terminal-")));
   const server = createServer(async (req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
     let body = "";
     for await (const part of req) body += part;
     await terminalCommand(JSON.parse(body), res, async () => folder);
@@ -27,11 +28,19 @@ export default async (p: Page) => {
   }
 };
 async function check(p: Page, place: string, folder: string) {
-  let sends = 0,
-    known = false;
+  let sends = 0;
+  // Sent there from the page itself: WebKit loses the body of a redirected request.
+  await p.addInitScript(() => {
+    const send = window.fetch;
+    window.fetch = (url, init) => {
+      const place = document.documentElement.dataset.terminal;
+      if (!place || !String(init?.body).includes('"action":"terminal"')) return send(url, init);
+      return send(place, { method: "POST", body: init!.body, signal: init!.signal });
+    };
+  });
   await p.route("**/__forma/**", (r) => {
     const data = r.request().postDataJSON();
-    if (data.action === "terminal") return r.continue(known ? { url: place } : {});
+    if (data.action === "terminal") return r.continue();
     if (data.text) sends++;
     return r.fulfill({ json: data.status ? { connected: true } : {} });
   });
@@ -53,7 +62,7 @@ async function check(p: Page, place: string, folder: string) {
   await q.pressSequentially("!pwd");
   await q.press("Enter");
   await chat.getByText("Папка проекта недоступна").waitFor();
-  known = true;
+  await p.evaluate((place) => (document.documentElement.dataset.terminal = place), place);
   await q.fill("");
   await q.pressSequentially("!pwd");
   await q.press("Enter");

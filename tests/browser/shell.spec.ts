@@ -61,6 +61,9 @@ export default async (p: Page) => {
     await p.mouse.down();
     await p.mouse.move(z!.x + x * z!.width, z!.y + y * z!.height, { steps: 18 });
     await p.waitForTimeout(160);
+    // A hand is never quite still, and WebKit asks the new target only on the next move.
+    await p.mouse.move(z!.x + x * z!.width + 1, z!.y + y * z!.height);
+    await p.mouse.move(z!.x + x * z!.width, z!.y + y * z!.height);
     await p.mouse.up();
     await wait();
   };
