@@ -1,4 +1,13 @@
 import { el } from "../ui/ui.ts";
+import { shared } from "./load.ts";
+
+const loadKatex = shared(async () => {
+  const [{ default: katex }] = await Promise.all([
+    import("katex"),
+    import("katex/dist/katex.min.css"),
+  ]);
+  return katex;
+});
 
 export function formula(node: HTMLElement) {
   const displayMode = node.dataset.formula === "block";
@@ -10,8 +19,8 @@ export function formula(node: HTMLElement) {
   const visual = el("", "", "span");
   visual.dataset.mdSkip = "";
   node.replaceChildren(source, visual);
-  Promise.all([import("katex"), import("katex/dist/katex.min.css")])
-    .then(([{ default: katex }]) => {
+  loadKatex()
+    .then((katex) => {
       if (!node.isConnected) return;
       try {
         katex.render(tex, visual, {

@@ -1,6 +1,7 @@
 import { codeToTokens, init, isSupportedLanguage } from "@pierre/highlights/core";
 import { pierreDark, pierreLight } from "@pierre/highlights/themes";
 import highlightsUrl from "@pierre/highlights/highlights.wasm?url";
+import { shared } from "./load.ts";
 
 const aliases: Record<string, string> = {
   sh: "bash",
@@ -15,7 +16,11 @@ const aliases: Record<string, string> = {
   "c#": "csharp",
   rs: "rust",
 };
-let loadingLanguages: Promise<void> | undefined, ready: boolean | undefined;
+let ready = false;
+const loadLanguages = shared(async () => {
+  init(await WebAssembly.compileStreaming(fetch(highlightsUrl)));
+  ready = true;
+});
 export async function highlight(code: HTMLElement, language: string) {
   const lang = Object.hasOwn(aliases, language) ? aliases[language] : language;
   try {
@@ -23,11 +28,7 @@ export async function highlight(code: HTMLElement, language: string) {
     // Keep the WASM lexers off the startup path of chats without code.
     const delayed = !ready;
     if (delayed) {
-      loadingLanguages ??= WebAssembly.compileStreaming(fetch(highlightsUrl)).then((module) => {
-        init(module);
-        ready = true;
-      });
-      await loadingLanguages;
+      await loadLanguages();
       if (!code.isConnected || code.contains(document.getSelection()?.anchorNode as Node | null))
         return;
     }

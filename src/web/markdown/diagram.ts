@@ -1,23 +1,26 @@
 import { t } from "../language.ts";
 import { ChartNetwork, Expand, FileCode2 } from "../ui/icons.ts";
 import { btn, dlg, el, ic, modal } from "../ui/ui.ts";
+import { load, shared } from "./load.ts";
 
-let mermaid: Promise<typeof import("mermaid").default> | undefined;
+const loadMermaid = shared(async () => {
+  const { default: engine } = await import("mermaid");
+  engine.initialize({
+    startOnLoad: false,
+    securityLevel: "strict",
+    theme: "neutral",
+    // The standalone SVG image cannot inherit the chat's CSS variables.
+    fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--ui-font").trim(),
+    suppressErrorRendering: true,
+  });
+  return engine;
+});
 const diagrams = new Map<string, string>();
 async function renderDiagram(raw: string) {
   if (diagrams.has(raw)) return diagrams.get(raw)!;
-  mermaid ??= import("mermaid").then(({ default: engine }) => {
-    engine.initialize({
-      startOnLoad: false,
-      securityLevel: "strict",
-      theme: "neutral",
-      // The standalone SVG image cannot inherit the chat's CSS variables.
-      fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--ui-font").trim(),
-      suppressErrorRendering: true,
-    });
-    return engine;
-  });
-  const { svg } = await (await mermaid).render("formaDiagram", raw);
+  const engine = await loadMermaid();
+  // Every kind of diagram is one more file.
+  const { svg } = await load(() => engine.render("formaDiagram", raw));
   // SVG stays in an image document. Its styles, IDs, links and scripts cannot
   // reach the host document, even in a chat containing multiple diagrams.
   const src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
