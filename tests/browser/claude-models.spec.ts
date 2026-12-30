@@ -58,7 +58,16 @@ export default async (p: Page) => {
   await pick("Sonnet 5.5").click();
   assert.equal(await pick("Быстрая").count(), 0);
   await pick("Низкий").click();
-  await p.locator(".picker-done").click();
+  // The keyboard walks through the list and closes it on the way out.
+  const picker = p.locator(".model-picker"),
+    tab = process.env.FORMA_WEBKIT ? "Alt+Tab" : "Tab";
+  await p.locator(".picker-done").focus();
+  await p.keyboard.press("Shift+" + tab);
+  assert.ok(await picker.evaluate((el) => el.contains(document.activeElement)));
+  await p.locator(".picker-done").focus();
+  await p.keyboard.press(tab);
+  assert.equal(await picker.count(), 0);
+  assert.ok(await box.locator(".choose-model").evaluate((b) => b === document.activeElement));
   await p.waitForTimeout(150);
   await p.reload();
   await box.locator(".choose-model").getByText("Низкий").waitFor();

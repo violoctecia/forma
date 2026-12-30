@@ -184,10 +184,9 @@ export function mountQuoteAction(
     },
     { signal },
   );
-  // Browsers have no such property, so this never runs.
-  (button as HTMLElement & { onfocusout?: (e: FocusEvent) => void }).onfocusout = (e) => {
-    if (e.relatedTarget && !button.contains(e.relatedTarget as Node)) hide();
-  };
+  button.addEventListener("focusout", (e) => {
+    if (e.relatedTarget) hide();
+  });
   feed.addEventListener("scroll", reposition, { capture: true, signal });
   document.addEventListener(
     "mouseup",

@@ -429,6 +429,18 @@ export function modelPicker(
     if (!place) return;
     syncPanel = fill;
     popup.onkeydown = (e) => {
+      // Safari moves between buttons with Option+Tab.
+      if (e.key === "Tab" && !e.ctrlKey && !e.metaKey) {
+        const stops = [...popup.querySelectorAll<HTMLElement>("input, select, button")].filter(
+          (x) => x.tabIndex >= 0 && x.offsetParent && !x.matches(":disabled"),
+        );
+        // Past either end the focus returns to the button that opened the list.
+        if (e.target === stops.at(e.shiftKey ? 0 : -1)) {
+          e.preventDefault();
+          closeMenu(true);
+        }
+        return;
+      }
       if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
       const k = e.key,
         target = e.target as HTMLElement;
@@ -467,13 +479,10 @@ export function modelPicker(
       e.preventDefault();
       rows[(i + delta[k] + rows.length) % rows.length]?.focus();
     };
-    // Browsers have no such property and never call it: focusout needs addEventListener.
-    (popup as HTMLElement & { onfocusout?: (e: FocusEvent) => void }).onfocusout = (
-      e: FocusEvent,
-    ) => {
+    popup.addEventListener("focusout", (e) => {
       if (e.relatedTarget && !popup.contains(e.relatedTarget as Node) && e.relatedTarget !== button)
         closeMenu();
-    };
+    });
     if (!search.hidden) {
       field.focus({ preventScroll: true });
       list.querySelector("[aria-checked=true]")?.scrollIntoView({ block: "nearest" });

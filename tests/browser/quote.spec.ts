@@ -54,6 +54,12 @@ export default async (p: Page) => {
   assert.ok(await reply.evaluate((b) => b === document.activeElement));
   await p.keyboard.press("Escape");
   assert.equal(await reply.count(), 0);
+  // Moving on with the keyboard leaves nothing behind.
+  await selectPhrase();
+  await p.keyboard.press("Tab");
+  await p.keyboard.press(process.env.FORMA_WEBKIT ? "Alt+Shift+Tab" : "Shift+Tab");
+  assert.equal(await reply.count(), 0);
+  await p.evaluate(() => getSelection()!.removeAllRanges());
   await selectPhrase();
   await reply.click();
   await field.press("Tab");
