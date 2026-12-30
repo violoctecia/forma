@@ -1,0 +1,134 @@
+.queue-bar {
+  margin: 0 12px;
+  max-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  background: color-mix(in srgb, var(--bubble) 95%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--muted);
+  border-radius: 15px 15px 0 0;
+  opacity: 0;
+  transform: translateY(7px);
+  transition:
+    margin-bottom 0.18s var(--ease),
+    max-height 0.18s var(--ease),
+    opacity 0.15s,
+    transform 0.18s var(--ease),
+    padding 0.18s var(--ease);
+}
+.queue-bar.open {
+  max-height: min(28cqh, 186px);
+  padding: 1px 6px 14px;
+  margin-bottom: -14px;
+  opacity: 1;
+  transform: none;
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.queue-bar + .form {
+  position: relative;
+}
+.queued-note {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 6px;
+  min-height: 35px;
+  font-size: 13px;
+}
+.queued-note + .queued-note {
+  border-top: 1px solid var(--hair);
+}
+.queued-note > svg {
+  flex: none;
+  margin-right: 6px;
+}
+.queued-note :is(button, a) {
+  color: var(--muted);
+  min-width: 25px;
+  height: 26px;
+}
+.queued-note :is(button, a):hover {
+  color: var(--fg);
+}
+.queued-note svg {
+  width: 15px;
+  height: 15px;
+}
+.queued-note .queue-preview {
+  display: block;
+  flex: 1;
+  text-align: left;
+  color: var(--fg);
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  padding: 0 3px;
+}
+.queue-preview svg {
+  margin-right: 5px;
+}
+.queue-receipt {
+  padding: 0 6px;
+  font-size: 12px;
+  max-width: 60%;
+  text-align: right;
+}
+.queue-steer {
+  padding: 0 6px;
+  flex: none;
+  gap: 5px;
+}
+.popup.queue-menu {
+  width: 210px;
+}
+.queue-dialog textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  margin: 14px 0 6px;
+  min-height: 110px;
+  max-height: 50vh;
+  padding: 10px;
+  border-radius: 10px;
+  color: var(--fg);
+  background: var(--bg);
+  line-height: 1.55;
+}
+.queue-dialog > button {
+  margin: 12px 0 0 auto;
+  display: flex;
+  padding: 0 12px;
+  background: var(--active);
+  color: var(--active-ink);
+}
+.queue-dialog > button:disabled {
+  opacity: 0.5;
+}
+.queue-info,
+.queue-warning {
+  font-size: 12px;
+  color: var(--sub);
+  padding: 4px;
+}
+@container (max-width:420px) {
+  .queue-steer span {
+    display: none;
+  }
+  .queue-bar {
+    margin-inline: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .queue-bar {
+    transition: none;
+  }
+}
+
+.bar .interrupt {
+  flex: none;
+}
+.bar .interrupt svg {
+  width: 14px;
+  height: 14px;
+}

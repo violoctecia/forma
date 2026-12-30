@@ -1,0 +1,144 @@
+.label {
+  height: 20px;
+  margin: 8px 8px 2px;
+  display: flex;
+  align-items: center;
+  color: var(--sub);
+  font-weight: 500;
+  font-size: 12px;
+}
+.project,
+.thread {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.project:not(:first-of-type) {
+  margin-top: 4px;
+}
+.project .action {
+  min-width: 0;
+  height: 27px;
+  padding: 0 8px;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--mid);
+  font-weight: 500;
+  flex: 1;
+  background: none;
+}
+.project .action:not(:disabled):hover {
+  color: var(--mid);
+  background: none;
+}
+.project-symbol,
+.project .arrow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  color: var(--sub);
+}
+.project .arrow {
+  margin-left: auto;
+  transition: transform 0.17s var(--ease);
+}
+/* The folder is open while its chats are shown. */
+.project.shut .project-symbol > :first-child,
+.project:not(.shut) .project-symbol > :last-child {
+  display: none;
+}
+.shut .arrow {
+  transform: rotate(-90deg);
+}
+.project .add {
+  height: 27px;
+  margin-left: 1px;
+  color: var(--sub);
+}
+.project .add:not(:disabled):hover,
+.label .add:hover {
+  color: var(--fg);
+  background: none;
+}
+.label .add {
+  margin: 0 -8px 0 auto;
+  color: var(--sub);
+}
+/* Out of the way until the project is under the pointer or in focus. */
+.project .put-away {
+  position: absolute;
+  right: 28px;
+  opacity: 0;
+  pointer-events: none;
+}
+.project:is(:hover, :has(:focus-visible)) .put-away {
+  opacity: 1;
+  pointer-events: auto;
+}
+.project:is(:hover, :has(:focus-visible)) .arrow {
+  visibility: hidden;
+}
+.project-chats {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 0.23s var(--ease),
+    opacity 0.18s;
+  opacity: 1;
+}
+.project-chats.shut {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.group {
+  overflow: hidden;
+  min-height: 0;
+  position: relative;
+}
+.thread {
+  margin: 0 0 0 16px;
+  border-radius: 6px;
+}
+#sidebar .thread:has(.row.selected) {
+  background: var(--row-selected, color-mix(in srgb, var(--accent) 13%, var(--side)));
+}
+.thread:hover {
+  background: var(--row-hover, var(--hover));
+}
+.thread .row {
+  width: 100%;
+  min-width: 0;
+  padding: 0 8px;
+  justify-content: space-between;
+  border-radius: 6px;
+  height: 26px;
+  font-size: 13px;
+  background: none;
+  cursor: grab;
+  color: var(--mid);
+}
+.row.selected,
+.thread:hover .row {
+  color: var(--fg);
+}
+.thread .row > .logo {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  opacity: 0.82;
+}
+.thread .row:has(.logo) .row-title {
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+}
+.show-chats {
+  height: 24px;
+  padding: 0 8px 0 24px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.show-chats:not(:disabled):hover {
+  color: var(--fg);
+  background: none;
+}

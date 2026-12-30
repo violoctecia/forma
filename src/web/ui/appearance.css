@@ -1,0 +1,276 @@
+/* Quiet surfaces that differ only in lightness. Color is left for signals:
+   focus, links, the open chat and what needs attention. */
+body[data-palette="graphite"]:not(.light),
+body:not(.light) [data-preview="graphite"] {
+  --bg: oklch(0.213 0.003 265);
+  --side: oklch(0.183 0.003 265);
+  --fg: oklch(0.94 0.002 265);
+  --mid: oklch(0.83 0.004 265);
+  --sub: oklch(0.69 0.006 265);
+  --muted: oklch(0.63 0.006 265);
+  --line: oklch(0.315 0.004 265);
+  --hair: oklch(0.275 0.004 265);
+  --hover: #ffffff0d;
+  --active: #ffffff17;
+  --bubble: oklch(0.278 0.004 265);
+  --card: oklch(0.25 0.004 265);
+  --composer: oklch(0.268 0.004 265);
+  --accent: oklch(0.72 0.115 258);
+  --brick: oklch(0.72 0.115 258);
+  --active-ink: oklch(0.94 0.002 265);
+  --row-hover: #ffffff0a;
+  --row-selected: oklch(0.283 0.005 265);
+  --code-surface: oklch(0.187 0.003 265);
+  --placeholder: oklch(0.66 0.006 265);
+  --button-fg: oklch(0.2 0.02 258);
+  --button-bg: oklch(0.72 0.115 258);
+  --button-hover: oklch(0.78 0.1 258);
+}
+body.light[data-palette="graphite"],
+body.light [data-preview="graphite"] {
+  --bg: oklch(0.995 0.001 265);
+  --side: oklch(0.968 0.002 265);
+  --fg: oklch(0.23 0.005 265);
+  --mid: oklch(0.38 0.006 265);
+  --sub: oklch(0.53 0.008 265);
+  --muted: oklch(0.56 0.008 265);
+  --line: oklch(0.908 0.003 265);
+  --hair: oklch(0.94 0.003 265);
+  --hover: #0000000a;
+  --active: oklch(0.92 0.003 265);
+  --bubble: oklch(0.958 0.003 265);
+  --card: oklch(1 0 0);
+  --composer: oklch(1 0 0);
+  --accent: oklch(0.54 0.16 258);
+  --brick: oklch(0.54 0.16 258);
+  --active-ink: oklch(0.23 0.005 265);
+  --row-hover: #00000008;
+  --row-selected: oklch(0.915 0.004 265);
+  --code-surface: oklch(0.972 0.002 265);
+  --placeholder: oklch(0.55 0.008 265);
+  --button-fg: oklch(0.99 0 0);
+  --button-bg: oklch(0.54 0.16 258);
+  --button-hover: oklch(0.48 0.16 258);
+  --shadow: 0 2px 5px #0000000a, 0 12px 40px #00000014;
+}
+/* T3 Code · Ocean, packages/shared/src/themePalettes.ts (abc2af87). */
+body.light[data-palette="ocean"],
+body.light [data-preview="ocean"] {
+  --bg: oklch(0.974199 0.002856 241.597);
+  --side: oklch(0.939254 0.01193 241.729);
+  --fg: oklch(0.222003 0.03479 328.979);
+  --sub: oklch(0.528741 0.01828 313.823);
+  --muted: oklch(0.541555 0.017468 323.531);
+  --line: oklch(0.867646 0.013482 252.362);
+  --hover: oklch(0.948004 0.009649 241.695);
+  --active: oklch(0.91295 0.018827 241.836);
+  --bubble: oklch(0.895373 0.023469 241.913);
+  --card: oklch(0.951058 0.002962 258.339);
+  --composer: oklch(0.951058 0.002962 258.339);
+  --accent: oklch(0.536684 0.120219 247.01);
+  --brick: oklch(0.536684 0.120219 247.01);
+  --active-ink: oklch(0.493961 0.08175 201.584);
+  --row-hover: oklch(0.890798 0.024681 241.933);
+  --row-selected: oklch(0.842113 0.037689 242.174);
+  --code-surface: oklch(0.957684 0.002906 253.68);
+  --placeholder: oklch(0.530733 0.01795 323.79);
+  --button-fg: oklch(0.990339 0.008411 325.64);
+  --button-bg: oklch(0.536684 0.120219 247.01);
+  --button-hover: oklch(0.45151 0.074407 201.516);
+  --mid: color-mix(in srgb, var(--fg) 80%, var(--bg));
+  --hair: color-mix(in srgb, var(--line) 55%, var(--bg));
+}
+body[data-palette="ocean"]:not(.light),
+body:not(.light) [data-preview="ocean"] {
+  --bg: oklch(0.242641 0.024125 250.573);
+  --side: oklch(0.290387 0.032043 247.274);
+  --fg: oklch(0.990339 0.008411 325.64);
+  --sub: oklch(0.691936 0.016294 261.588);
+  --muted: oklch(0.652227 0.01149 273.31);
+  --line: oklch(0.438653 0.039496 245.44);
+  --hover: oklch(0.319287 0.036766 246.065);
+  --active: oklch(0.413315 0.051874 243.855);
+  --bubble: oklch(0.445224 0.056936 243.413);
+  --card: oklch(0.348439 0.019942 253.696);
+  --composer: oklch(0.348439 0.019942 253.696);
+  --accent: oklch(0.758933 0.105833 241.548);
+  --brick: oklch(0.758933 0.105833 241.548);
+  --active-ink: oklch(0.793363 0.105022 199.893);
+  --row-hover: oklch(0.353381 0.042285 245.043);
+  --row-selected: oklch(0.413744 0.051943 243.848);
+  --code-surface: oklch(0.29661 0.021883 251.968);
+  --placeholder: oklch(0.721641 0.010192 281.271);
+  --button-fg: oklch(0.222003 0.03479 328.979);
+  --button-bg: oklch(0.758933 0.105833 241.548);
+  --button-hover: oklch(0.815308 0.096174 199.862);
+  --mid: color-mix(in srgb, var(--fg) 80%, var(--bg));
+  --hair: color-mix(in srgb, var(--line) 55%, var(--bg));
+}
+
+.appearance-button[aria-expanded="true"] {
+  color: var(--fg);
+  background: var(--active);
+}
+.appearance-popup {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(308px, 100vw - 16px);
+  padding: 15px;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.appearance-title {
+  font-size: 14px;
+  font-weight: 590;
+  margin-bottom: 12px;
+}
+.appearance-popup fieldset {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  gap: 12px;
+}
+.appearance-popup label {
+  display: grid;
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+}
+.appearance-popup input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.appearance-choice {
+  color: var(--sub);
+  font-weight: 480;
+  pointer-events: none;
+  border-radius: 8px;
+}
+.appearance-choice > span:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.appearance-popup :is(:checked, :hover) + .appearance-choice {
+  color: var(--fg);
+}
+.appearance-popup :focus-visible + .appearance-choice {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.appearance-palette .appearance-choice > span:last-child {
+  margin: 6px 2px 0;
+}
+.appearance-palette svg {
+  color: var(--active-ink);
+}
+.appearance-palette input:not(:checked) + span svg {
+  visibility: hidden;
+}
+.appearance-preview {
+  display: block;
+  height: 73px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--side) 26%, var(--bg) 26%);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+input:checked + span .appearance-preview {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.appearance-preview i,
+.appearance-preview i::after {
+  position: absolute;
+  border-radius: 4px;
+}
+.appearance-preview i:first-child {
+  left: 5%;
+  top: 13px;
+  width: 15%;
+  height: 3px;
+  background: var(--sub);
+  box-shadow:
+    0 9px var(--line),
+    0 18px var(--accent),
+    0 27px var(--line);
+}
+.appearance-preview i:nth-child(2) {
+  right: 9%;
+  top: 11px;
+  width: 30%;
+  height: 11px;
+  background: var(--bubble);
+}
+.appearance-preview i:nth-child(3) {
+  left: 34%;
+  top: 29px;
+  width: 52%;
+  height: 3px;
+  background: var(--mid);
+}
+.appearance-preview i:nth-child(3)::after {
+  content: "";
+  left: 0;
+  top: 7px;
+  width: 65%;
+  height: 3px;
+  background: var(--sub);
+}
+.appearance-preview i:last-child {
+  left: 33%;
+  right: 8%;
+  bottom: 9px;
+  height: 14px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.appearance-preview i:last-child::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  right: 4px;
+  top: 4px;
+  background: var(--fg);
+}
+.appearance-popup .appearance-mode {
+  padding: 3px;
+  margin-top: 14px;
+  gap: 1px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+.appearance-mode .appearance-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  height: 29px;
+  gap: 5px;
+}
+.appearance-mode :checked + .appearance-choice {
+  background: var(--card);
+  box-shadow: 0 1px 3px #0002;
+}
+@media (max-width: 300px) {
+  .appearance-mode svg {
+    display: none;
+  }
+}

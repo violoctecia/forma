@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": { "correctness": "error" },
+  "env": { "builtin": true, "browser": true, "node": true },
+  "ignorePatterns": ["dist/**", "public/**", "vendor/**"],
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "no-unused-vars": [
+      "error",
+      { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_", "ignoreRestSiblings": true }
+    ],
+    "no-unused-expressions": ["error", { "allowShortCircuit": true, "allowTernary": true }],
+    // Links and paths are checked for control characters on purpose.
+    "no-control-regex": "off",
+    // The SDK wants a prompt stream even when there is nothing to send.
+    "require-yield": "off",
+    // DOM lists are live, so they are copied before nodes are removed.
+    "unicorn/no-useless-spread": "off"
+  }
+}

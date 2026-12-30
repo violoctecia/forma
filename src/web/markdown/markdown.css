@@ -1,0 +1,444 @@
+/* The existing type scale and theme also apply in very narrow Dockview panes. */
+.markdown {
+  --code-bg: var(--code-surface, color-mix(in srgb, var(--side) 65%, var(--bg)));
+  white-space: normal;
+  min-width: 0;
+  display: flow-root;
+  word-break: normal;
+}
+.markdown :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--fg);
+  line-height: 1.3;
+  font-weight: 600;
+  margin: 1.25rem 0 0.5rem;
+}
+.markdown h1 {
+  font-size: 1.25rem;
+}
+.markdown h2 {
+  font-size: 1.125rem;
+}
+.markdown h3 {
+  font-size: 1rem;
+}
+.markdown :is(h4, h5, h6) {
+  font-size: 1em;
+}
+.markdown strong {
+  font-weight: 700;
+}
+.markdown
+  :is(
+    p,
+    ul,
+    ol,
+    blockquote,
+    pre:where(:not(.md-block > pre)),
+    .md-table-wrap,
+    .md-block,
+    .md-math[data-formula="block"]
+  ) {
+  margin: 0.65rem 0;
+}
+.text.markdown > :first-child,
+.markdown :is(li, blockquote) > :first-child {
+  margin-top: 0;
+}
+.text.markdown > :last-child,
+.markdown :is(li, blockquote) > :last-child {
+  margin-bottom: 0;
+}
+.markdown :is(ul, ol) {
+  padding-inline-start: 1.25rem;
+}
+.markdown ul {
+  list-style-type: disc;
+}
+.markdown :is(ul, ol) ul {
+  list-style-type: circle;
+}
+.markdown :is(ul, ol) :is(ul, ol) ul {
+  list-style-type: square;
+}
+.markdown li + li {
+  margin-top: 0.25rem;
+}
+.markdown :is(li, blockquote) :is(p, ul, ol) {
+  margin-block: 0.35em;
+}
+.markdown li > p:only-child {
+  margin-block: 0;
+}
+.markdown li::marker {
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.markdown li.md-task {
+  list-style: none;
+  position: relative;
+}
+.markdown li input[type="checkbox"] {
+  appearance: auto;
+  position: absolute;
+  left: -1.42em;
+  top: 0.27em;
+  margin: 0;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+  opacity: 0.84;
+}
+.markdown blockquote {
+  border-left: 3px solid color-mix(in srgb, var(--accent) 55%, var(--line));
+  padding: 0.09em 0 0.09em 1em;
+  color: var(--mid);
+}
+.markdown blockquote > :first-child {
+  margin-top: 0;
+}
+.markdown blockquote > :last-child {
+  margin-bottom: 0;
+}
+.markdown hr {
+  margin: 1.35em 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.markdown a {
+  display: inline;
+  user-select: text;
+  color: var(--active-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  font-weight: inherit;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.markdown a:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+.markdown :not(pre) > code {
+  background: var(--active);
+  font-size: 0.85em;
+  line-height: 1.52;
+  border-radius: 5px;
+  padding: 0.12em 0.31em;
+  white-space: break-spaces;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.md-block,
+.md-load {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.md-table,
+.md-block pre,
+.md-math[data-formula="block"],
+.md-large {
+  max-width: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  overscroll-behavior-x: contain;
+}
+.markdown :is(.md-table, pre):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.markdown table {
+  border-spacing: 0;
+  width: 100%;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.markdown :is(th, td) {
+  padding: 0.375rem 0.625rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+.markdown :is(th, td):not([align]) {
+  text-align: left;
+}
+.markdown th {
+  padding-block: 0.4375rem;
+  font-weight: 600;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.markdown td {
+  max-width: 40em;
+}
+.markdown td code {
+  overflow-wrap: normal;
+}
+.md-block {
+  background: var(--code-bg);
+  letter-spacing: normal;
+}
+.md-code-head {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  padding: 4px 6px 0 13px;
+  min-height: 30px;
+  color: var(--sub);
+  user-select: none;
+  font-size: 12px;
+}
+.md-language {
+  font-weight: 500;
+  flex: 1;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+.md-code-head button {
+  width: 27px;
+  height: 26px;
+  min-width: 26px;
+  border-radius: 7px;
+}
+.md-code-head button:hover {
+  background: var(--active);
+}
+.md-code-head button[aria-pressed="true"] {
+  color: var(--active-ink);
+  background: var(--active);
+}
+.md-code-head button.copied {
+  color: var(--green);
+}
+.md-code-head svg {
+  width: 14px;
+  height: 14px;
+}
+.markdown .md-block pre {
+  margin: 0;
+}
+.md-block pre {
+  padding: 5px 13px 12px;
+  tab-size: 2;
+  white-space: pre;
+  text-wrap: nowrap;
+  direction: ltr;
+}
+.md-block pre,
+.md-block code {
+  font-size: 13px;
+  line-height: 1.625;
+}
+.md-block.md-wrapped pre {
+  white-space: pre-wrap;
+  text-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.md-block:is(.md-compact, .md-plain) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  border-radius: 10px;
+}
+.md-block:is(.md-compact, .md-plain) pre {
+  padding: 10px 0 10px 13px;
+}
+.md-block.md-compact pre {
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+:is(.md-compact, .md-plain) .md-code-head {
+  padding: 7px;
+  min-height: 0;
+}
+.markdown .md-bang code .md-prefix {
+  color: var(--accent);
+  font-weight: 650;
+}
+.md-block code span {
+  color: var(--dim);
+}
+.light .md-block code span {
+  color: color-mix(in srgb, var(--lit) 79%, #171819);
+}
+.md-math {
+  max-width: 100%;
+  letter-spacing: normal;
+}
+.md-math[data-formula="block"] {
+  display: block;
+  padding: 3px 1px;
+}
+.md-math .katex-display {
+  margin: 0;
+}
+.md-math .katex {
+  font-size: 1.1em;
+}
+.md-tex-source {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.md-bad-diagram {
+  font-size: 11px;
+  font-weight: 400;
+  margin-right: 4px;
+}
+.md-diagram {
+  display: flex;
+  height: auto;
+  width: 100%;
+  min-height: 50px;
+  padding: 18px;
+  cursor: zoom-in;
+  background: var(--card);
+  border-radius: 0;
+}
+.md-diagram img,
+.md-large img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.md-diagram img {
+  max-height: 410px;
+}
+body:not(.light) :is(.md-diagram, .md-large) img {
+  filter: invert(93%) hue-rotate(180deg);
+}
+dialog.md-large {
+  width: min(1100px, 94vw);
+  max-height: 90vh;
+}
+dialog.md-large img {
+  width: 100%;
+  max-width: none;
+  min-width: 620px;
+  margin: 10px auto;
+}
+.md-load {
+  padding: 4px 10px;
+  max-width: 100%;
+  height: auto;
+  background: var(--card);
+  font-size: 13px;
+  gap: 8px;
+  color: var(--mid);
+}
+.markdown .md-zoom {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  margin-block: 1.6em;
+  height: auto;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  cursor: zoom-in;
+}
+.md-zoom img {
+  display: block;
+  max-width: min(100%, 360px);
+  max-height: 160px;
+  object-fit: contain;
+}
+.md-picture {
+  max-width: 100%;
+  max-height: 430px;
+  border-radius: 10px;
+  display: block;
+}
+.md-file-path {
+  user-select: text;
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.md-file-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.md-file-actions a {
+  background: var(--active);
+  padding: 6px 12px;
+}
+.streaming .text.markdown:has(> *)::after {
+  content: none;
+}
+.streaming:not(:has(+ .work-status)) .markdown > :is(p, h1, h2, h3, h4):last-child::after {
+  content: "";
+  display: inline-block;
+  margin-left: 5px;
+  width: 7px;
+  height: 7px;
+  vertical-align: 0.08em;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse-answer 0.9s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .streaming .markdown > :last-child::after {
+    animation: none;
+  }
+}
+@container (max-width:450px) {
+  .markdown :is(th, td) {
+    padding-inline: 8px;
+  }
+  .md-block pre {
+    font-size: 12px;
+  }
+  .markdown h1 {
+    font-size: 1.32em;
+  }
+  .markdown h2 {
+    font-size: 1.18em;
+  }
+}
+
+.markdown :is(th, td):first-child {
+  padding-left: 0;
+}
+.markdown :is(th, td):last-child {
+  padding-right: 0;
+}
+.md-table-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+.table-copy {
+  display: flex;
+  margin: 3px 0 0 auto;
+  width: 26px;
+  height: 26px;
+  min-width: 0;
+  color: var(--muted);
+}
+.table-copy svg {
+  width: 15px;
+  height: 15px;
+}
+.table-copy.pressed {
+  color: var(--fg);
+  background: var(--active);
+}
+.table-copy.copied {
+  color: var(--green);
+}
+.popup.table-menu {
+  width: 207px;
+  max-width: calc(100vw - 16px);
+  border-radius: 11px;
+}
+.table-menu .action {
+  height: 31px;
+}

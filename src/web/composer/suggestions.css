@@ -1,0 +1,56 @@
+.suggestions {
+  position: absolute;
+  z-index: 6;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  border-radius: 15px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow:
+    0 4px 10px #0001,
+    0 14px 38px #0002;
+  font-size: 13px;
+  scrollbar-width: thin;
+}
+.suggest-row,
+.suggest-empty {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px;
+  min-height: 36px;
+  color: var(--sub);
+}
+.suggest-row {
+  cursor: pointer;
+  border-radius: 10px;
+  user-select: none;
+}
+.suggest-row[aria-selected="true"] {
+  background: var(--hover);
+}
+.suggest-row[aria-selected="true"] svg {
+  color: var(--accent);
+}
+.suggest-row svg {
+  flex: none;
+}
+.suggest-row span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.suggest-name {
+  color: var(--fg);
+  font-weight: 510;
+  flex: 0 0 auto;
+  max-width: 78%;
+}
+.suggest-detail {
+  font-size: 12px;
+}
+.suggest-row[aria-disabled="true"] {
+  opacity: 0.56;
+  cursor: default;
+}

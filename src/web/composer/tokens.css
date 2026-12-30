@@ -1,0 +1,182 @@
+.tokens,
+.sent-context {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-height: min(94px, 18cqh);
+  margin: 0 0 12px 3px;
+  align-items: center;
+}
+.tokens:empty {
+  display: none;
+}
+.token,
+.token-body {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  gap: 6px;
+}
+.token {
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 12px;
+  gap: 1px;
+  padding: 3px;
+  color: var(--mid);
+}
+.token-body {
+  height: 26px;
+  color: var(--mid);
+  padding-inline: 5px;
+  max-width: 100%;
+}
+.token.art {
+  height: auto;
+  width: auto;
+  aspect-ratio: auto;
+  box-shadow: none;
+  transform: none;
+}
+.token.art .token-body {
+  padding-left: 0;
+  height: 32px;
+}
+.token.art .token-body svg {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  flex: none;
+}
+.token > button:last-child:not(.token-body) {
+  min-width: 22px;
+  height: 23px;
+}
+.token > button:last-child:not(.token-body) svg {
+  width: 14px;
+  height: 14px;
+}
+.tokens .token.quote {
+  border: 0;
+  padding: 0;
+  background: color-mix(in srgb, var(--fg) 5%, var(--card));
+  transition: background-color 140ms;
+}
+.tokens .token.quote:has(.token-body:hover) {
+  background: color-mix(in srgb, var(--fg) 9%, var(--card));
+}
+.tokens .token.quote .token-body {
+  background: transparent;
+  padding: 6px 4px 6px 9px;
+  min-height: 30px;
+}
+.tokens .quote-copy {
+  border-left: 2px solid var(--accent);
+  padding-left: 8px;
+  gap: 2px;
+  line-height: 1.25;
+}
+.tokens .quote-comment {
+  font-size: 12.5px;
+  font-weight: 460;
+}
+.tokens .token.quote > button:last-child {
+  margin: 0 3px 0 1px;
+  border-radius: 6px;
+}
+.token.quote {
+  gap: 0;
+  min-width: 0;
+}
+.token.quote .token-body {
+  height: auto;
+  min-height: 25px;
+  padding-block: 3px;
+  gap: 7px;
+  flex: 1 1 auto;
+  justify-content: flex-start;
+}
+.quote-copy {
+  min-width: 0;
+  text-align: left;
+  display: grid;
+  gap: 1px;
+  line-height: 1.4;
+}
+.quote-copy > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quote-copy:has(.quote-comment) span:first-child {
+  color: var(--sub);
+}
+.quote-comment {
+  font-weight: 520;
+  color: var(--fg);
+}
+.token.quote > button:not(.token-body) {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+}
+.token.quote > button:not(.token-body) svg {
+  width: 14px;
+  height: 14px;
+}
+.user.comments-only .sent-context {
+  margin-bottom: 0;
+}
+.user .sent-context:has(.quote) {
+  max-height: none;
+  row-gap: 12px;
+}
+.sent-context .token.quote {
+  display: block;
+  flex-basis: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  color: inherit;
+}
+.sent-context .token.quote .token-body {
+  padding: 0 0 0 9px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0;
+  min-height: 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: color-mix(in srgb, var(--fg) 78%, var(--bubble));
+  transition: color 140ms;
+}
+.sent-context .token.quote .token-body:is(:hover, :focus-visible) {
+  color: var(--fg);
+  background: transparent;
+}
+.sent-context .quote-comment {
+  display: block;
+  margin-top: 6px;
+  font: inherit;
+  color: inherit;
+  user-select: text;
+}
+.user .quote-copy > span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.user .quote-copy > span:first-child {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.sent-context {
+  margin: 0 0 7px;
+  max-height: 110px;
+}
+.sent-context .token {
+  background: var(--card);
+}

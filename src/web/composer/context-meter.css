@@ -1,0 +1,72 @@
+.bar .usage {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sub);
+  flex: none;
+  width: 26px;
+  min-width: 26px;
+  height: 28px;
+  border-radius: 7px;
+}
+.near-limit i {
+  color: var(--accent);
+}
+.usage i {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: conic-gradient(currentColor var(--fill), var(--line) 0);
+  mask: radial-gradient(transparent 47%, black 51%);
+}
+.usage.unknown-limit i {
+  border: 1.5px dashed currentColor;
+  background: none;
+  mask: none;
+}
+
+.bar .usage[aria-expanded="true"] {
+  color: var(--mid);
+  background: var(--hover);
+}
+.context-panel {
+  flex: none;
+  width: max-content;
+  max-width: calc(100vw - 34px);
+  padding-block: 3px 0;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.context-values {
+  text-align: center;
+  text-wrap: balance;
+  padding-inline: 3px;
+  color: var(--mid);
+}
+.context-values strong {
+  white-space: nowrap;
+  color: var(--fg);
+  font-weight: 650;
+}
+.context-compact {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  width: calc(100% + 6px);
+  margin: 7px -3px 0;
+  padding-inline: 6px;
+  border-radius: 6px;
+  color: var(--active-ink);
+  font-weight: 510;
+}
+.context-values::after {
+  content: "";
+  display: block;
+  height: 1px;
+  background: var(--line);
+  margin: 7px -3px -3px;
+}
+.context-compact:disabled {
+  color: var(--sub);
+}

@@ -1,0 +1,185 @@
+.subscription-controls {
+  display: flex;
+  gap: 2px;
+}
+.compact .subscription-controls {
+  flex-direction: column;
+  gap: 0;
+}
+.subscription-controls button[aria-expanded="true"] {
+  color: var(--fg);
+  background: var(--hover);
+}
+.subscription-ring {
+  display: grid;
+  grid-template-columns: 24px auto;
+  place-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 6px 0 2px;
+  color: var(--fg);
+}
+.compact .subscription-ring {
+  grid-template-columns: 28px;
+  gap: 0;
+  width: 28px;
+  height: 34px;
+  padding: 0;
+}
+.sub-left {
+  color: var(--mid);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.sub-left:empty,
+.compact .sub-left {
+  display: none;
+}
+.sub-note {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 11.5px;
+  color: var(--sub);
+}
+.subscription-ring > svg {
+  grid-area: 1/1;
+}
+.subscription-ring .logo {
+  width: 13px;
+  height: 13px;
+}
+.sub-dial {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.subscription-ring.unknown .sub-dial {
+  stroke-dasharray: 3 2;
+}
+.sub-fill {
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 0.3s var(--ease);
+}
+.subscription-ring[data-agent="Claude"] .sub-fill {
+  stroke: #d97757;
+}
+.subscription-ring[data-level="low"],
+.sub-meter[data-level="low"] {
+  --level: light-dark(#c98a00, #f2b632);
+}
+.subscription-ring[data-level="out"],
+.sub-meter[data-level="out"] {
+  --level: light-dark(#cf2f35, #ff6166);
+}
+.subscription-ring:is([data-level="low"], [data-level="out"]) .sub-fill {
+  stroke: var(--level);
+}
+/* An empty ring has no arc left to colour. */
+.subscription-ring[data-level="out"] .sub-dial {
+  stroke: color-mix(in srgb, var(--level) 25%, var(--line));
+}
+.subscription-ring[data-level="out"] .sub-left {
+  color: var(--level);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sub-fill {
+    transition: none;
+  }
+}
+.compact .subscription-popup {
+  width: min(310px, 100vw - 66px);
+}
+.subscription-popup {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(310px, 100vw - 16px);
+  padding: 0 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.sub-section {
+  padding: 13px 0;
+}
+.sub-section + .sub-section {
+  border-top: 1px solid var(--line);
+}
+.sub-provider,
+.sub-line,
+.sub-detail {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.sub-provider {
+  font-weight: 600;
+  font-size: 14px;
+}
+.sub-provider .logo {
+  width: 17px;
+  height: 17px;
+}
+.sub-provider span {
+  font-weight: 450;
+  color: var(--sub);
+  text-transform: capitalize;
+}
+.sub-line,
+.sub-detail {
+  justify-content: space-between;
+}
+.sub-line {
+  margin-top: 10px;
+}
+.sub-line strong {
+  font-weight: 550;
+  white-space: nowrap;
+}
+.sub-detail,
+.sub-empty {
+  color: var(--sub);
+  font-size: 11.5px;
+}
+.sub-empty {
+  margin-top: 8px;
+}
+.sub-detail {
+  margin-top: 2px;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.sub-detail span {
+  white-space: nowrap;
+}
+.sub-meter {
+  height: 5px;
+  margin: 5px 0;
+  background: var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.sub-meter i {
+  display: block;
+  height: 100%;
+  background: var(--mid);
+  border-radius: inherit;
+}
+.sub-section[data-agent="Claude"] .sub-meter i {
+  background: #d97757;
+}
+.sub-section .sub-meter:is([data-level="low"], [data-level="out"]) i {
+  background: var(--level);
+}

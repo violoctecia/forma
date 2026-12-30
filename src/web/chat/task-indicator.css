@@ -1,0 +1,125 @@
+.task-strip {
+  container: tasks / inline-size;
+  padding-top: 4px;
+}
+.task-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  max-width: 100%;
+  height: auto;
+  min-height: 22px;
+  padding: 2px 11px;
+  gap: 2px 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  color: var(--sub);
+}
+.task-summary > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.task-symbol {
+  display: none;
+}
+.task-mode {
+  color: var(--task-mode, #e6b658);
+}
+.task-terminal {
+  color: var(--task-shell, #59d1ce);
+}
+.light .task-strip {
+  --task-mode: #945810;
+  --task-shell: #007477;
+}
+.task-mode::after,
+.task-count + span::before {
+  content: "·";
+  color: var(--muted);
+}
+.task-mode::after {
+  margin-left: 4px;
+}
+.task-count + span::before {
+  margin-right: 4px;
+}
+.task-summary:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--fg);
+  background: none;
+}
+.task-popup li {
+  display: flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.task-popup {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 12px 14px;
+  width: min(304px, 100vw - 16px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: var(--fg);
+  font-size: 13px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.task-caption {
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.task-popup ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.task-popup li {
+  min-height: 30px;
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+.task-popup svg {
+  color: var(--sub);
+  flex: none;
+}
+.task-popup time {
+  color: var(--sub);
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 12px;
+}
+@container tasks (max-width: 490px) {
+  .task-summary .task-mode {
+    display: none;
+  }
+}
+@container tasks (max-width: 350px) {
+  .task-summary {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+}
+@container tasks (max-width: 335px) {
+  .task-summary:is([data-groups="3"], [data-groups="4"]) .task-symbol {
+    display: inline-flex;
+  }
+  .task-summary:is([data-groups="3"], [data-groups="4"]) :is(.task-word, .task-count > svg) {
+    display: none;
+  }
+}
+@container tasks (max-width: 230px) {
+  .task-summary .task-symbol {
+    display: inline-flex;
+  }
+  .task-summary :is(.task-word, .task-count > svg) {
+    display: none;
+  }
+}

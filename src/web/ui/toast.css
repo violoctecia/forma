@@ -1,0 +1,39 @@
+#toast {
+  pointer-events: none;
+  position: fixed;
+  z-index: 80;
+  left: 50%;
+  bottom: 15px;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 7px 6px 12px;
+  justify-content: center;
+  font-size: 13px;
+  max-width: min(92vw, 520px);
+  border-radius: 12px;
+  line-height: 1.4;
+  color: var(--bg);
+  background: var(--fg);
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+  animation: appear 0.13s var(--ease);
+  font-weight: 470;
+}
+#toast button {
+  pointer-events: auto;
+  font-size: 12px;
+  height: 24px;
+  min-width: 22px;
+  color: inherit;
+  opacity: 0.86;
+  width: auto;
+}
+#toast button:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--bg) 15%, transparent);
+}
+#toast button svg {
+  width: 13px;
+}

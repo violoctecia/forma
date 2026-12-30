@@ -1,0 +1,105 @@
+.search {
+  width: min(536px, 92vw);
+  padding: 0;
+  overflow: hidden;
+}
+.search .dialog-header {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+}
+.search h2 {
+  position: absolute;
+  clip-path: inset(100%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.search-field {
+  justify-content: flex-start;
+  padding: 7px 54px 7px 17px;
+  border-bottom: 1px solid var(--line);
+  gap: 11px;
+  color: var(--sub);
+}
+.search .search-field input {
+  border: 0;
+  background: none;
+  font-size: 15px;
+  padding: 0;
+  color: var(--fg);
+}
+.results {
+  padding: 7px;
+  max-height: min(410px, 56vh);
+  scroll-padding: 8px;
+}
+.results .action {
+  height: auto;
+  min-height: 39px;
+  padding: 8px 10px;
+}
+.results [aria-selected="true"] {
+  background: var(--active);
+  color: var(--fg);
+}
+.results kbd {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 410;
+}
+.results .logo {
+  width: 17px;
+  height: 17px;
+}
+.excerpt {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sub);
+  font-size: 12px;
+  margin-top: 2px;
+}
+mark {
+  color: var(--brick);
+  background: none;
+  font-weight: 600;
+}
+.feed > .found {
+  animation: found 1.8s ease-out;
+}
+@keyframes found {
+  from,
+  45% {
+    outline: 2px solid var(--brick);
+    outline-offset: 6px;
+    border-radius: 6px;
+  }
+  to {
+    outline: 2px solid transparent;
+    outline-offset: 6px;
+    border-radius: 6px;
+  }
+}
+
+.results:not(:has(button)) {
+  padding: 26px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--sub);
+}
+.search-help {
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  justify-content: flex-start;
+  gap: 4px;
+  color: var(--sub);
+  padding: 10px 16px;
+}
+.search-help span {
+  margin-right: 10px;
+}
+.search-help kbd {
+  margin-left: auto;
+}

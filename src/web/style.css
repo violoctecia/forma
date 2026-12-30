@@ -1,0 +1,18 @@
+/* The order matters: later files win over earlier ones. */
+@import "./ui/base.css";
+@import "./sidebar/projects.css";
+@import "./sidebar/threads.css";
+@import "./ui/panes.css";
+@import "./chat/chat.css";
+@import "./chat/live-status.css";
+@import "./chat/annotations.css";
+@import "./chat/cards.css";
+@import "./composer/composer.css";
+@import "./composer/tokens.css";
+@import "./chat/welcome.css";
+@import "./ui/popup.css";
+@import "./sidebar/search.css";
+@import "./sidebar/folders.css";
+@import "./ui/toast.css";
+@import "./ui/responsive.css";
+@import "./sidebar/bird.css";

@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "es2024",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "lib": ["es2024", "dom", "dom.iterable", "dom.asynciterable"],
+    "types": ["node", "vite/client"],
+    "strict": true,
+    "noFallthroughCasesInSwitch": true,
+    // Node runs these files as they are, so only erasable types are allowed.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    // The browser checks import modules by the address the page sees.
+    "paths": { "/src/*": ["./src/*"] }
+  },
+  "include": ["src", "tests", "scripts", "vite.config.ts"]
+}

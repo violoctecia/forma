@@ -1,0 +1,135 @@
+.perch {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 15px;
+  line-height: 0;
+}
+.origami {
+  display: block;
+  width: 100px;
+  height: 64px;
+  border-radius: 12px;
+}
+.origami:hover:not(:disabled) {
+  background: none;
+}
+.origami > svg {
+  width: 96px;
+  height: auto;
+  overflow: visible;
+  margin-top: 7px;
+}
+.origami .tail {
+  transform-origin: 43px 52px;
+  transition: transform 0.24s var(--ease);
+}
+.origami:hover .tail {
+  transform: rotate(15deg);
+}
+.bird-eye {
+  transform-origin: 80px 26px;
+  animation: blink 6s infinite;
+}
+.bird-head {
+  transform-origin: 68px 33px;
+  transition: transform 0.22s var(--ease);
+}
+.origami:hover .bird-head {
+  transform: rotate(-10deg);
+}
+.bird-body {
+  transform-origin: 64px 63px;
+  animation: breath 4.5s ease-in-out infinite;
+}
+.crumbs,
+.thanks {
+  opacity: 0;
+  transform-origin: 105px 13px;
+}
+.peck .crumbs {
+  animation: crumb 1s both;
+}
+.peck .bird-head {
+  animation: peck 1.15s var(--ease);
+}
+.peck .bird-body {
+  animation: dip 1.15s var(--ease);
+}
+.peck .thanks {
+  animation: thank 0.76s 0.86s var(--ease);
+}
+@keyframes breath {
+  50% {
+    transform: scaleY(1.028);
+  }
+}
+@keyframes blink {
+  0%,
+  52%,
+  55%,
+  100% {
+    transform: scaleY(1);
+  }
+  53% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes peck {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  37%,
+  65% {
+    transform: rotate(37deg);
+  }
+  49% {
+    transform: rotate(23deg);
+  }
+}
+@keyframes dip {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  37%,
+  65% {
+    transform: rotate(40deg);
+  }
+  50% {
+    transform: rotate(30deg);
+  }
+}
+@keyframes crumb {
+  0% {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
+  17%,
+  65% {
+    opacity: 1;
+    transform: none;
+  }
+  82%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes thank {
+  0% {
+    opacity: 0;
+    transform: scale(0.5) translateY(5px);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-17px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peck .thanks {
+    opacity: 1;
+  }
+}

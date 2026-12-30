@@ -1,0 +1,73 @@
+.sync-state {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--sub);
+  padding: 0 5px 8px;
+}
+.sync-state:empty {
+  display: none;
+}
+.sync-pending {
+  text-align: center;
+  color: var(--sub);
+  padding: 24px 0;
+  font-size: 13px;
+}
+.work-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--chat-size);
+  line-height: var(--chat-leading);
+  margin-bottom: 16px;
+  user-select: none;
+}
+.work-status svg {
+  flex: none;
+}
+.work-status span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .work-status span {
+    background: linear-gradient(110deg, var(--muted) 35%, var(--fg) 50%, var(--muted) 65%) 100% 0 /
+      250% 100%;
+    background-clip: text;
+    color: transparent;
+    animation:
+      work-shimmer 2.6s linear infinite,
+      work-in 180ms var(--ease);
+  }
+}
+@keyframes work-shimmer {
+  70%,
+  100% {
+    background-position: 0 0;
+  }
+}
+@keyframes work-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+.answer.streaming:has(.text:empty) {
+  display: none;
+}
+.answer.progress .tools {
+  display: none;
+}
+.feed.long-history > .user,
+.feed.long-history > .answer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 100px;
+}
+.feed.long-history > .answer {
+  contain-intrinsic-size: auto 220px;
+}
+.feed.long-history > .answer:has(.annotation-pin) {
+  content-visibility: visible;
+}

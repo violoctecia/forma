@@ -1,0 +1,101 @@
+@container (max-width:440px) {
+  .gallery {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .chart {
+    padding: 13px;
+  }
+  .compare {
+    font-size: 11px;
+  }
+  .compare:before {
+    display: none;
+  }
+  .chart strong {
+    font-size: 23px;
+  }
+  .chart em {
+    font-size: 11px;
+    margin-left: 5px;
+  }
+  .preview-footer .action {
+    font-size: 12px;
+  }
+}
+@container (max-width:330px) {
+  .chart-head {
+    position: relative;
+  }
+  .compare {
+    position: absolute;
+    right: 0;
+  }
+  .chart-label {
+    font-size: 11px;
+  }
+  .bar .model {
+    padding: 0 4px;
+  }
+}
+@container (max-height:550px) {
+  .feed {
+    padding-top: calc(var(--heading-height) + 12px);
+  }
+  .wrap {
+    padding-bottom: 8px;
+  }
+  .form {
+    padding: 9px 7px 7px;
+    border-radius: 13px;
+  }
+  .form > textarea {
+    min-height: 23px;
+  }
+  .bar {
+    margin-top: 4px;
+  }
+}
+@container (max-height:285px) {
+  .tokens {
+    max-height: 36px;
+    margin-bottom: 3px;
+  }
+  .form {
+    padding-block: 6px;
+  }
+  .bar {
+    margin-top: 0;
+  }
+  .wrap {
+    padding-bottom: 5px;
+  }
+  .welcome {
+    padding: 3px;
+  }
+  .welcome .perch,
+  .welcome .action {
+    display: none;
+  }
+}
+@media (max-height: 760px) {
+  .row,
+  .project .action {
+    height: 30px;
+  }
+  .label {
+    margin-top: 5px;
+  }
+  .project:not(:first-of-type) {
+    margin-top: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after,
+  *::before {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

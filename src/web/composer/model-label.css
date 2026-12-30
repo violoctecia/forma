@@ -1,0 +1,41 @@
+.model-label {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  gap: 5px;
+  white-space: nowrap;
+  color: var(--mid);
+  font-size: 13px;
+  line-height: 1.4;
+  user-select: none;
+}
+.model-label .logo {
+  width: 16px;
+  height: 16px;
+}
+.model-label .picked-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+.model-label .picked-level {
+  margin-left: 1px;
+  color: var(--sub);
+  font-weight: 400;
+}
+.model-label svg {
+  flex: none;
+}
+.model-label svg:not(.logo) {
+  color: var(--accent);
+}
+@container (max-width:372px) {
+  .model-label .picked-level {
+    display: none;
+  }
+}
+@container (max-width:260px) {
+  .model-label .picked-name {
+    display: none;
+  }
+}

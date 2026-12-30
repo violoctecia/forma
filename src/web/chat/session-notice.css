@@ -1,0 +1,112 @@
+.session-notice {
+  color: var(--mid);
+  background: color-mix(in srgb, var(--bg) 94%, var(--fg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 6%, transparent);
+  margin: 0 11px -14px;
+  padding: 0 12px 14px;
+  border-radius: 14px 14px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.session-notice summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding-block: 6px;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  color: var(--sub);
+  transition: color 140ms;
+}
+.session-notice summary::-webkit-details-marker {
+  display: none;
+}
+.session-notice summary:is(:hover, :focus-visible) {
+  color: var(--fg);
+}
+.session-notice summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+.session-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  color: var(--mid);
+  margin-right: auto;
+}
+.session-icon,
+.session-chevron {
+  display: inline-flex;
+  flex: none;
+}
+.session-icon {
+  color: var(--active-ink);
+}
+.session-help {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.session-chevron {
+  transition: transform 160ms var(--ease);
+}
+.session-notice[open] .session-chevron {
+  transform: rotate(180deg);
+}
+.session-instructions {
+  color: color-mix(in srgb, var(--fg) 72%, var(--bg));
+  padding: 0 8px 11px 23px;
+  text-wrap: pretty;
+}
+.session-take {
+  display: block;
+  margin-top: 8px;
+  height: auto;
+  min-height: 28px;
+  padding: 4px 12px;
+  border-radius: 14px;
+  line-height: 1.4;
+  background: var(--active);
+  color: var(--active-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.session-instructions code {
+  background: var(--active);
+  color: var(--fg);
+  font-size: 12px;
+  padding: 1px 5px;
+  white-space: nowrap;
+  border-radius: 5px;
+  user-select: all;
+}
+@container (max-width: 510px) {
+  .session-notice {
+    margin-inline: 6px;
+    padding-inline: 10px;
+  }
+  .session-help {
+    display: none;
+  }
+}
+@container (max-height: 300px) {
+  .session-notice summary {
+    min-height: 30px;
+  }
+  .session-instructions {
+    padding-left: 0;
+    max-height: 28cqh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .session-notice summary,
+  .session-chevron {
+    transition: none;
+  }
+}

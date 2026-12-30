@@ -1,0 +1,85 @@
+#tip {
+  position: fixed;
+  z-index: 90;
+  pointer-events: auto;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 9px;
+  border-radius: 9px;
+  color: var(--fg);
+  background: color-mix(in srgb, var(--card) 96%, var(--fg));
+  font-size: 12px;
+  font-weight: 470;
+  line-height: 1.4;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--fg) 11%, transparent),
+    0 2px 5px rgb(0 0 0 / 8%),
+    0 5px 16px rgb(0 0 0 / 13%);
+}
+#tip.through {
+  pointer-events: none;
+}
+body.light #tip {
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--fg) 10%, transparent),
+    0 2px 4px rgb(0 0 0 / 4%),
+    0 5px 16px rgb(0 0 0 / 7%);
+}
+.tip-body {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  width: max-content;
+  max-width: min(300px, 100vw - 34px);
+}
+:is(#tip, .subscription-popup, .task-popup) {
+  user-select: text;
+  cursor: text;
+}
+:is(#tip, .subscription-popup, .task-popup) :is(button, svg, [aria-hidden="true"]) {
+  user-select: none;
+}
+:is(#tip, .subscription-popup, .task-popup) ::selection {
+  background: Highlight;
+  color: HighlightText;
+}
+.tip-body > span {
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 10;
+}
+#tip.multiline,
+.tip-body.multiline {
+  line-height: 1.5;
+}
+.tip-body.multiline {
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+}
+#tip kbd {
+  color: var(--mid);
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 7%, transparent);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+#tip [aria-hidden="true"].tip-body {
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  #tip {
+    border: 1px solid CanvasText;
+  }
+}

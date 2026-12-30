@@ -1,0 +1,81 @@
+.work-patch {
+  width: 100%;
+  min-width: 0;
+  --plus: #74cc94;
+  --minus: #ff938d;
+}
+.light .work-patch {
+  --plus: #157640;
+  --minus: #b13939;
+}
+.work-patch summary {
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  width: fit-content;
+  font-variant-numeric: tabular-nums;
+}
+.work-patch summary::-webkit-details-marker {
+  display: none;
+}
+.work-patch summary:hover {
+  color: var(--fg);
+}
+.work-patch[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.work-patch .added {
+  color: var(--plus);
+}
+.work-patch .removed {
+  color: var(--minus);
+}
+.work-patch pre {
+  margin: 8px 0 0;
+  overflow: auto;
+  max-height: min(46vh, 430px);
+  background: var(--code-surface, var(--side));
+  color: var(--mid);
+  font:
+    12px/1.65 ui-monospace,
+    monospace;
+  border-radius: 9px;
+  padding-block: 6px;
+  tab-size: 2;
+}
+.work-patch pre > div {
+  min-width: 100%;
+  width: max-content;
+  padding-right: 12px;
+}
+.work-patch pre > div::before {
+  display: inline-block;
+  content: attr(data-line);
+  width: 5ch;
+  color: var(--sub);
+  text-align: right;
+  margin-right: 12px;
+  user-select: none;
+}
+.work-patch pre :is(.added, .removed) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.work-step.work-summary {
+  display: block;
+  color: var(--answer-ink);
+  white-space: pre-wrap;
+}
+.work-summary small {
+  color: var(--sub);
+  margin-inline-start: 8px;
+}
+.work-summary code {
+  font-size: 0.9em;
+  background: var(--active);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+}
+.work-step.completed-task svg {
+  color: var(--green);
+}

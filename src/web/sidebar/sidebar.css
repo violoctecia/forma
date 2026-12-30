@@ -1,0 +1,222 @@
+body {
+  --slide: 235ms cubic-bezier(0.32, 0.72, 0, 1);
+  padding-left: 260px;
+}
+body > aside#sidebar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 260px;
+  transition: width var(--slide);
+  overflow: visible;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 8px 8px;
+  border: none;
+  background: var(--side);
+}
+.side-direct > aside#sidebar {
+  transition: none;
+}
+/* One seam with a grip on it. Catch the pointer on either side. */
+#side-handle {
+  position: absolute;
+  inset-block: 0;
+  right: -6px;
+  width: 14px;
+  z-index: 5;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+#side-handle::before,
+#side-handle::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  transition:
+    background-color 0.15s,
+    height 0.18s var(--ease);
+}
+#side-handle::before {
+  inset-block: 0;
+  right: 6px;
+  width: 1px;
+  background: var(--line);
+}
+#side-handle::after {
+  top: 50%;
+  right: 5px;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 32px;
+  border-radius: 3px;
+  background: transparent;
+}
+#side-handle:is(:hover, :focus-visible)::before,
+.sizing-side #side-handle::before {
+  background: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+#side-handle:is(:hover, :focus-visible)::after,
+.sizing-side #side-handle::after {
+  background: var(--accent);
+  height: 46px;
+}
+.compact #side-handle {
+  cursor: e-resize;
+}
+body.sizing-side,
+body.sizing-side * {
+  cursor: ew-resize !important;
+  user-select: none !important;
+}
+#sidebar #hide {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 34px;
+  height: 28px;
+  z-index: 3;
+}
+#sidebar .shortcuts {
+  overflow: hidden;
+  flex: none;
+  transition: padding-top var(--slide);
+}
+#sidebar .shortcuts .action {
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  padding: 0 9px;
+  gap: 9px;
+  font-size: 13px;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+#sidebar .shortcuts .action:first-child {
+  width: max(34px, calc(100% - 35px));
+}
+#sidebar .shortcuts svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+#sidebar .shortcuts .action span,
+#sidebar .project .action span,
+#sidebar .label span {
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity 0.15s 0.1s;
+}
+.compact #sidebar .shortcuts .action span,
+.compact #sidebar .project .action span {
+  opacity: 0;
+  transition-delay: 0s;
+}
+.compact #sidebar .shortcuts {
+  padding-top: 30px;
+}
+.compact #sidebar .shortcuts .action:first-child {
+  width: 100%;
+}
+.compact #sidebar kbd,
+.compact #sidebar .project .add,
+.compact #sidebar .project .arrow {
+  display: none;
+}
+/* Keep the two secondary actions attached to the panel edge as they stack. */
+#sidebar footer {
+  position: relative;
+  height: 32px;
+  flex: none;
+  transition: height var(--slide);
+}
+#sidebar footer > button,
+#sidebar footer .subscription-controls {
+  position: absolute;
+  bottom: 0;
+  right: 2px;
+  width: 28px;
+  transition:
+    right var(--slide),
+    bottom var(--slide),
+    background-color 0.14s,
+    color 0.14s;
+}
+#sidebar footer .subscription-controls {
+  position: relative;
+  right: auto;
+  width: auto;
+  flex: none;
+}
+#sidebar .status {
+  margin-right: 30px;
+  transition: opacity 0.15s 0.1s;
+}
+.compact #sidebar footer {
+  height: 108px;
+}
+.compact #sidebar footer > button {
+  right: 0;
+}
+.compact #sidebar footer .subscription-controls {
+  position: absolute;
+  right: 0;
+  bottom: 32px;
+}
+.compact #sidebar .status {
+  opacity: 0;
+  transition-delay: 0s;
+}
+.compact #sidebar .project .action {
+  width: 34px;
+  min-width: 34px;
+  padding-inline: 9px;
+}
+.compact #sidebar .project .action .project-symbol {
+  margin: 0;
+}
+.compact #sidebar .label {
+  height: 28px;
+  margin: 2px 0;
+}
+.compact #sidebar .label span {
+  display: none;
+}
+.compact #sidebar .label .add {
+  width: 34px;
+  margin: 0;
+}
+.compact #sidebar .project {
+  margin: 1px 0;
+}
+.compact #sidebar .project.active .action {
+  background: var(--active);
+  color: var(--fg);
+}
+.compact #sidebar .project-chats {
+  display: none;
+}
+.moving-side #sidebar .project-chats,
+.sizing-side #sidebar .project-chats {
+  transition: none;
+}
+#sidebar nav {
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+#sidebar nav::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  body > aside#sidebar,
+  #sidebar .shortcuts,
+  #sidebar .shortcuts .action span,
+  #sidebar .project .action span {
+    transition: none;
+  }
+}

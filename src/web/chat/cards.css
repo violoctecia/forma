@@ -1,0 +1,204 @@
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(6px, 1.85cqw, 14px);
+  margin: 20px 0;
+}
+.art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  position: relative;
+  border-radius: 15%;
+  transition:
+    transform 0.22s var(--ease),
+    box-shadow 0.22s var(--ease);
+}
+.art svg,
+.large svg,
+.strip svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  flex: auto;
+}
+.art:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 11px #46290c12;
+}
+.art:active {
+  transform: scale(0.984);
+}
+.art small {
+  position: absolute;
+  bottom: 7%;
+  left: 9%;
+  line-height: 1;
+  font-weight: 530;
+  font-size: clamp(9px, 1.9cqw, 11px);
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+.inline-art {
+  display: inline;
+  width: auto;
+  height: auto;
+  font: inherit;
+  font-weight: 650;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--sub) 55%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  user-select: text;
+}
+.inline-art:hover:not(:disabled) {
+  background: none;
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+.chart {
+  margin: 19px 0;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 16px;
+  padding: 17px 19px 13px;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--mid);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 2px #35240d04;
+}
+.chart-head,
+.days {
+  display: flex;
+  justify-content: space-between;
+}
+.chart .chart-label {
+  margin-bottom: 2px;
+}
+.chart strong {
+  font-size: 27px;
+  letter-spacing: -0.046em;
+  font-weight: 540;
+  color: var(--fg);
+}
+.chart em {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  vertical-align: 4px;
+  margin-left: 9px;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 530;
+  letter-spacing: -0.035em;
+  color: var(--green);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--green) 9%, transparent);
+  padding: 2px 5px;
+}
+.compare {
+  width: auto;
+  font-size: 12px;
+  gap: 6px;
+  margin: -3px -6px 0 0;
+  height: 26px;
+  padding: 0 7px;
+  flex: none;
+  color: var(--sub);
+}
+.compare:before {
+  content: "";
+  width: 12px;
+  border-top: 1.5px dashed currentColor;
+}
+.compare[aria-pressed="true"] {
+  background: var(--bubble);
+  color: var(--mid);
+}
+.plot {
+  padding-top: 6px;
+  cursor: crosshair;
+  border-radius: 6px;
+  touch-action: pan-y;
+}
+.graph {
+  height: clamp(85px, 22cqw, 140px);
+  margin: 0 8px 10px;
+  position: relative;
+}
+.graph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.prior {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.comparing .prior {
+  opacity: 0.78;
+}
+.point,
+.guide,
+.reading {
+  pointer-events: none;
+  position: absolute;
+}
+.point {
+  width: 6px;
+  height: 6px;
+  transform: translate(-50%, -50%);
+  background: var(--accent);
+  border-radius: 50%;
+  transition: box-shadow 0.14s;
+  z-index: 1;
+}
+.point.hot {
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 5px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.guide {
+  height: 100%;
+  top: 0;
+  border-left: 1px dashed var(--accent);
+  opacity: 0;
+}
+.reading-day .guide {
+  opacity: 0.46;
+}
+.reading {
+  opacity: 0;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+  background: var(--fg);
+  color: var(--bg);
+  border-radius: 7px;
+  line-height: 1.45;
+  font-size: 11.5px;
+  padding: 5px 8px;
+  z-index: 2;
+  box-shadow: var(--shadow);
+  transition: opacity 0.12s;
+}
+.reading-day .reading {
+  opacity: 1;
+}
+.reading small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.8;
+}
+.days span {
+  text-align: center;
+  min-width: 16px;
+  color: var(--sub);
+  font-size: 11.5px;
+}
+.days .hot {
+  color: var(--accent);
+  font-weight: 600;
+}

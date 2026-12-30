@@ -1,0 +1,55 @@
+.command-panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 8px 11px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.command-heading,
+.command-mode {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--sub);
+}
+.command-mode {
+  padding: 0 6px 6px;
+  font-size: 12px;
+  color: var(--active-ink);
+  width: fit-content;
+}
+.command-panel [hidden],
+.command-mode[hidden],
+.command-panel[hidden] {
+  display: none;
+}
+.command-name,
+.command-output,
+.form:has(.command-mode:not([hidden])) > textarea {
+  font-family: ui-monospace, monospace;
+}
+.command-name {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg);
+}
+.command-heading button {
+  height: 22px;
+  width: 22px;
+  color: inherit;
+}
+.command-output {
+  max-height: min(23cqh, 220px);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 6px 0 0;
+  line-height: 1.5;
+  user-select: text;
+}
+.command-output:empty {
+  display: none;
+}

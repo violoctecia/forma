@@ -1,0 +1,266 @@
+.work-history {
+  border-bottom: 1px solid var(--hair);
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--sub);
+}
+.work-toggle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+  min-height: 26px;
+  height: auto;
+  padding-inline: 5px;
+  margin-left: -5px;
+  gap: 4px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.work-output {
+  white-space: nowrap;
+}
+.work-toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.work-steps {
+  list-style: none;
+  margin-block: 13px 16px;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+  color: var(--muted);
+  font-size: var(--chat-size);
+  line-height: var(--chat-leading);
+}
+.work-step,
+.work-gallery summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.work-step svg {
+  flex: none;
+  margin-top: 3px;
+}
+.work-step.failed,
+.work-details .failed {
+  color: var(--brick);
+}
+.work-step.work-note {
+  display: flow-root;
+  color: var(--answer-ink);
+  white-space: normal;
+}
+.work-step.work-note > :first-child {
+  margin-top: 0;
+}
+.work-step.work-note > :last-child {
+  margin-bottom: 0;
+}
+.work-gallery {
+  min-width: 0;
+}
+.work-gallery summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.work-gallery summary:hover {
+  color: var(--mid);
+}
+.work-gallery summary::-webkit-details-marker {
+  display: none;
+}
+.work-gallery[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.work-thumbs {
+  margin: 10px 0 0 8px;
+  border-left: 1px solid var(--line);
+  padding-left: 15px;
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  gap: 5px;
+  font-size: 12px;
+}
+.work-thumbs button {
+  flex: 0 1 auto;
+  min-width: 86px;
+  padding: 0;
+  height: auto;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  cursor: zoom-in;
+}
+.work-thumbs img {
+  display: block;
+  min-width: 0;
+  width: auto;
+  max-width: 100%;
+  max-height: 80px;
+  object-fit: contain;
+}
+.work-group {
+  max-width: 100%;
+}
+.work-group summary,
+.work-details li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.work-group summary {
+  cursor: pointer;
+  margin: 0;
+  user-select: none;
+}
+.work-group summary::-webkit-details-marker {
+  display: none;
+}
+.work-group summary:hover {
+  color: var(--mid);
+}
+.work-group summary.work-status {
+  margin-bottom: 0;
+  position: relative;
+  padding-inline-start: 24px;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.work-group summary.work-status > svg:not(.group-arrow) {
+  position: absolute;
+  inset-inline-start: 0;
+}
+/* Allow the meter to move below a long action, keeping its chevron beside it. */
+.work-group summary.work-status > span {
+  max-width: calc(100% - 20px);
+  white-space: normal;
+}
+.work-group summary.work-status > .turn-meter {
+  max-width: 100%;
+  white-space: normal;
+  text-wrap: balance;
+}
+.work-group .group-arrow {
+  margin: 4px 0 0 -4px;
+  transition: transform 0.14s ease;
+}
+.work-group[open] .group-arrow {
+  transform: rotate(90deg);
+}
+.work-details {
+  list-style: none;
+  display: grid;
+  gap: 7px;
+  margin: 9px 0 0 8px;
+  padding-left: 15px;
+  border-left: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--sub);
+}
+.turn-meter {
+  flex: none;
+  font-size: 0.93em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+@container (max-width: 400px) {
+  .work-status:has(.turn-meter) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .work-status:has(.turn-meter) span {
+    max-width: calc(100% - 48px);
+  }
+  /* Always below the action. It used to jump there when the action got longer. */
+  .turn-meter,
+  .work-group summary.work-status > .turn-meter {
+    flex-basis: 100%;
+    font-size: 12px;
+  }
+}
+@container (max-width: 268px) {
+  .work-group summary.work-status > .turn-meter {
+    margin-inline-start: -24px;
+    flex-basis: calc(100% + 24px);
+    max-width: calc(100% + 24px);
+  }
+}
+
+.work-milestones {
+  margin: 0 0 6px;
+  gap: 6px;
+  font-size: 13px;
+}
+.work-history:has(.work-toggle[aria-expanded="true"]) > .work-milestones {
+  display: none;
+}
+.work-compact {
+  font-variant-numeric: tabular-nums;
+}
+.work-compact.work-status {
+  margin-bottom: 0;
+  flex-wrap: wrap;
+}
+.work-compact.work-status span {
+  flex: 1 1 180px;
+  white-space: normal;
+}
+.work-plan summary {
+  display: flex;
+  gap: 7px;
+  cursor: pointer;
+}
+.work-plan[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.work-plan .plan-inProgress {
+  color: var(--fg);
+}
+.work-plan .plan-inProgress svg {
+  color: var(--accent);
+}
+.work-plan .plan-completed svg {
+  color: var(--green);
+}
+.work-details li:has(.work-detail-links) {
+  flex-wrap: wrap;
+}
+.work-detail-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  width: 100%;
+  padding-left: 22px;
+}
+.work-detail-link {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font: inherit;
+  color: var(--sub);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+dialog.work-output {
+  width: min(800px, 92vw);
+}
+.work-output pre {
+  padding: 12px;
+  overflow: auto;
+  max-height: 65vh;
+  font:
+    12px/1.55 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

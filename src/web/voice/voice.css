@@ -1,0 +1,79 @@
+.bar .mic {
+  width: 28px;
+  flex: none;
+  color: var(--sub);
+  border-radius: 50%;
+}
+.mic svg {
+  width: 16px;
+  height: 16px;
+}
+.dictating .bar > :not(.voice-pill, .send, .interrupt, .attach) {
+  display: none;
+}
+.voice-pill {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  color: var(--mid);
+  font-size: 12.5px;
+}
+.voice-pill button {
+  flex: none;
+  border-radius: 14px;
+}
+.voice-pill button svg {
+  width: 15px;
+  height: 15px;
+}
+.voice-pill[data-state="failed"] .voice-done {
+  padding: 0 10px;
+  color: var(--accent);
+}
+.voice-wave {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 16px;
+  min-width: 0;
+  overflow: hidden;
+}
+.voice-wave i {
+  flex: none;
+  width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: calc(0.35 + var(--level, 0) * 0.65);
+  transform: scaleY(max(0.14, var(--level, 0)));
+}
+.voice-pill:not([data-state="recording"]) :is(.voice-wave, .voice-time) {
+  display: none;
+}
+.voice-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.voice-label:empty {
+  display: none;
+}
+.voice-time {
+  flex: none;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-wave i {
+    transform: scaleY(0.4);
+  }
+}

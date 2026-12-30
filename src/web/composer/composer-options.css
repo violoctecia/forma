@@ -1,0 +1,76 @@
+.writer-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 7px;
+  line-height: 1.4;
+}
+.writer-note button {
+  color: var(--active-ink);
+  height: auto;
+  padding: 2px 4px;
+  font-weight: 510;
+}
+.token.image .token-body:has(img) {
+  height: 52px;
+  padding: 0;
+}
+.token.image img {
+  width: 60px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.image-view {
+  width: fit-content;
+  max-width: 92vw;
+}
+.image-view img {
+  display: block;
+  max-width: 85vw;
+  max-height: 75vh;
+  object-fit: contain;
+}
+
+.user.with-images {
+  padding: 0;
+  background: none;
+}
+.user.with-images .sent-context {
+  justify-content: flex-end;
+  max-height: none;
+}
+.user.with-images .question {
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+  padding: 9px 14px;
+  border-radius: 15px;
+  background: var(--bubble);
+}
+.user.with-images .token.image {
+  padding: 0;
+  overflow: hidden;
+}
+.user.with-images .image .token-body {
+  height: 78px;
+  width: 78px;
+  font-size: 10px;
+  flex-direction: column;
+}
+.user.with-images .image .token-body:has(img) {
+  cursor: zoom-in;
+}
+.user.with-images .token.image img {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.image-time {
+  display: block;
+  width: fit-content;
+  margin: 7px 4px 0 auto;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

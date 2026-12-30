@@ -1,0 +1,144 @@
+.row.selected {
+  color: var(--active-ink);
+  font-weight: 500;
+}
+.signals {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--sub);
+  justify-content: flex-end;
+  flex: none;
+}
+.signals:empty,
+.signals i {
+  display: none;
+}
+.row.visible .state {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--muted);
+  margin-right: 3px;
+}
+.row.selected .state {
+  background: var(--accent);
+  width: 6px;
+  height: 6px;
+}
+.row.draft .pen {
+  color: var(--accent);
+  display: flex;
+}
+.row.draft .state {
+  display: none;
+}
+/* Shown at once. A fade left a gap after the pin mark it replaces and drew
+   the buttons over the title when the pointer moved on. */
+.thread-actions {
+  display: flex;
+  position: absolute;
+  right: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+.thread-actions button,
+.archive-toggle {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--sub);
+}
+.thread-actions button {
+  min-width: 24px;
+  width: 24px;
+  height: 22px;
+  border-radius: 5px;
+}
+.thread-actions svg {
+  width: 14px;
+  height: 14px;
+}
+.thread-actions button:hover,
+.archive-toggle[aria-pressed="true"] {
+  color: var(--fg);
+  background: var(--active);
+}
+.thread:is(:hover, :focus-within) .thread-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.thread:is(:hover, :focus-within) .row {
+  padding-right: 54px;
+}
+.thread:is(:hover, :focus-within) .signals {
+  display: none;
+}
+.search-field .archive-toggle {
+  flex: none;
+}
+.search .search-field input {
+  min-width: 0;
+}
+.lifted {
+  opacity: 0.5;
+}
+.ghost {
+  position: fixed;
+  top: -120px;
+  left: 0;
+  background: var(--card);
+  color: var(--fg);
+  border-radius: 9px;
+  padding: 8px 12px;
+  font-size: 13px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: 245px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+}
+@keyframes markRow {
+  from {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+.found {
+  animation: markRow 0.7s var(--ease);
+}
+footer {
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 2px 0;
+  margin: 0 3px;
+}
+.status {
+  color: var(--sub);
+  padding-left: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-left: auto;
+  font-size: 12px;
+}
+.status:empty {
+  display: none;
+}
+
+.status.connected::before {
+  content: "";
+  display: inline-block;
+  vertical-align: 0.11em;
+  width: 6px;
+  height: 6px;
+  background: var(--green);
+  border-radius: 50%;
+  margin-right: 6px;
+}
