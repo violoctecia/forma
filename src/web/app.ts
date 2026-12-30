@@ -11,6 +11,7 @@ import { LayoutGrid, PanelLeft, Plus, Search, SquarePen } from "./ui/icons.ts";
 import { $, action, closeMenu, el, ic } from "./ui/ui.ts";
 import { save, st } from "./state.ts";
 import { mountDock, reset, restoreLayout, show } from "./layout/dock.ts";
+import { mountWindowBar } from "./layout/window-bar.ts";
 import { mountShortcuts } from "./layout/shortcuts.ts";
 import { search } from "./search/search-dialog.ts";
 import { onCatalog } from "./sessions/catalog.ts";
@@ -28,6 +29,7 @@ import { compact, highlight, mountChatList, renderNav, syncProjects } from "./si
 import { mountSidebar } from "./sidebar/sidebar.ts";
 
 mountAppearance(st.light);
+mountWindowBar();
 const usage = subscriptionUsage();
 $("#hide").innerHTML = ic(PanelLeft, 17);
 const toggleSidebar = mountSidebar(st, save, (compact) => {

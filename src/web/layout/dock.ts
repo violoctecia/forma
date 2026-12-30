@@ -131,6 +131,14 @@ function fitPanes() {
   dock.style.minWidth = (zoomed ? smallest.minimumWidth : api.minimumWidth) + "px";
   dock.style.minHeight = (zoomed ? smallest.minimumHeight : api.minimumHeight) + "px";
 }
+// The chat in the top left corner of the window.
+function markCorner() {
+  const { left, top } = dock.getBoundingClientRect();
+  for (const { element } of api.groups) {
+    const box = element.getBoundingClientRect();
+    element.classList.toggle("corner", box.width > 0 && box.left - left < 4 && box.top - top < 4);
+  }
+}
 export function syncDock() {
   dock.classList.toggle("split", api.panels.length > 1);
   dock.classList.toggle("zoomed", api.hasMaximizedGroup());
@@ -140,6 +148,7 @@ export function layoutChanged() {
   cancelAnimationFrame(layoutFrame);
   layoutFrame = requestAnimationFrame(() => {
     fitPanes();
+    markCorner();
     host.highlight();
     if (!api.hasMaximizedGroup() || !st.layout) st.layout = api.toJSON();
     else {

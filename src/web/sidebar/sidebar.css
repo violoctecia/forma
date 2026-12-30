@@ -13,6 +13,7 @@ body > aside#sidebar {
   flex-direction: column;
   padding: 8px 8px 8px;
   border: none;
+  /* Forma.app draws the window buttons here and sets the height of their row. */
   border-top: var(--strip, 0px) solid transparent;
   background: var(--side);
 }
@@ -79,6 +80,15 @@ body.sizing-side * {
   width: 34px;
   height: 28px;
   z-index: 3;
+}
+.titled body:not(.compact) #sidebar #hide {
+  top: calc(-14px - var(--strip) / 2);
+}
+.titled body:not(.compact) #sidebar .shortcuts .action:first-child {
+  width: 100%;
+}
+.titled body:not(.compact) > #sidebar {
+  padding-top: 0;
 }
 #sidebar .shortcuts {
   overflow: hidden;

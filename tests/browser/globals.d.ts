@@ -21,6 +21,7 @@ interface Window {
   navOpacity: number[];
   navLook: number;
   deny?: boolean;
+  barCalls: string[];
 }
 // The fake speech model and the microphone of the dictation check.
 declare var voice: {

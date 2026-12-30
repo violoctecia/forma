@@ -52,6 +52,13 @@ main {
   padding: 0 17px 0 27px;
   user-select: none;
 }
+/* The window buttons are wider than the compact sidebar and reach into this chat. */
+.titled .compact .corner .pane-heading {
+  padding-left: calc(27px + var(--buttons));
+}
+.titled .compact .corner .pane-heading::before {
+  left: calc(12px + var(--buttons));
+}
 .pane-title {
   display: flex;
   align-items: center;

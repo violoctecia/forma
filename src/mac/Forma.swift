@@ -150,13 +150,16 @@ final class Server {
 
 @MainActor
 final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate,
-  WKUIDelegate, WKDownloadDelegate
+  WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler
 {
   private let server = Server()
   private var window: NSWindow!
   private var web: WKWebView!
   private var color: NSKeyValueObservation?
   private var loaded = false
+  private var pressed: NSEvent?
+  private var passing = false
+  private var holding = false
 
   func applicationDidFinishLaunching(_: Notification) {
     UserDefaults.standard.register(defaults: ["zoom": 1.0])
@@ -176,6 +179,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     configuration.preferences.isElementFullscreenEnabled = true
     // Tab reaches buttons in the page, as it does in Chrome.
     configuration.preferences.tabFocusesLinks = true
+    configuration.userContentController.add(self, name: "bar")
     web = WKWebView(frame: .zero, configuration: configuration)
     web.navigationDelegate = self
     web.uiDelegate = self
@@ -188,6 +192,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     window.title = "Forma"
     window.titleVisibility = .hidden
     window.titlebarAppearsTransparent = true
+    // An empty toolbar makes the title bar as tall as the header of a chat.
+    window.toolbar = NSToolbar()
+    window.toolbarStyle = .unified
+    window.titlebarSeparatorStyle = .none
     window.isReleasedWhenClosed = false
     window.minSize = NSSize(width: 420, height: 360)
     window.tabbingMode = .disallowed
@@ -212,23 +220,90 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
           forKey: "background")
       }
     }
+    watchPresses()
     window.makeKeyAndOrderFront(nil)
     window.makeFirstResponder(web)
     NSApp.activate()
   }
   // The page leaves room for the window buttons, which full screen hides.
-  private func updateStrip() {
-    let height = window.styleMask.contains(.fullScreen)
-      ? 0 : (window.frame.height - window.contentLayoutRect.height) / web.pageZoom
-    let script = "document.documentElement.style.setProperty('--strip', '\(height)px')"
+  private func updateStrip(fullScreen: Bool = false) {
+    window.toolbar?.isVisible = !fullScreen
+    let height = fullScreen ? 0 : barHeight / web.pageZoom
+    let buttons = (window.standardWindowButton(.zoomButton)?.frame.maxX ?? 0) / web.pageZoom
+    let script = """
+      document.documentElement.style.setProperty('--strip', '\(height)px');
+      document.documentElement.style.setProperty('--buttons', '\(max(0, buttons - 60))px');
+      document.documentElement.classList.toggle('titled', \(height > 0));
+      """
     let controller = web.configuration.userContentController
     controller.removeAllUserScripts()
     controller.addUserScript(
       WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     web.evaluateJavaScript(script)
   }
-  func windowDidEnterFullScreen(_: Notification) { updateStrip() }
+  private var barHeight: Double { window.frame.height - window.contentLayoutRect.height }
+  func windowWillEnterFullScreen(_: Notification) { updateStrip(fullScreen: true) }
+  func windowDidFailToEnterFullScreen(_: NSWindow) { updateStrip() }
   func windowDidExitFullScreen(_: Notification) { updateStrip() }
+
+  func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
+    switch message.body as? String {
+    case "press": holding = passing
+    case "zoom":
+      switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
+      case "Minimize": window.performMiniaturize(nil)
+      case "None": break
+      default: window.performZoom(nil)
+      }
+    default: break
+    }
+  }
+  // macOS keeps every press on the bar for itself, buttons of the page included.
+  // A window behind others is the exception: there the press only moves or raises it.
+  private func watchPresses() {
+    let kinds: NSEvent.EventTypeMask = [.leftMouseDown, .leftMouseDragged, .leftMouseUp]
+    NSEvent.addLocalMonitorForEvents(matching: kinds) { [weak self] event in
+      guard let self, event.window === self.window else { return event }
+      if event.type == .leftMouseDown {
+        let point = event.locationInWindow
+        let lights = (self.window.standardWindowButton(.zoomButton)?.frame.maxX ?? 0) + 8
+        self.pressed = event
+        self.holding = false
+        self.passing =
+          self.window.isKeyWindow && !self.window.styleMask.contains(.fullScreen)
+          && self.window.frame.height - point.y < self.barHeight && point.x > lights
+          // The edge resizes the window.
+          && self.window.frame.height - point.y > 4 && point.x < self.window.frame.width - 4
+      }
+      guard self.passing else { return event }
+      switch event.type {
+      case .leftMouseDown: self.web.mouseDown(with: event)
+      case .leftMouseDragged:
+        if self.holding { self.moveWindow(event) } else { self.web.mouseDragged(with: event) }
+      default:
+        self.passing = false
+        self.web.mouseUp(with: event)
+      }
+      return nil
+    }
+  }
+  private func moveWindow(_ event: NSEvent) {
+    guard let from = pressed else { return }
+    let a = from.locationInWindow, b = event.locationInWindow
+    // A hand trembles in the middle of a double click.
+    if hypot(a.x - b.x, a.y - b.y) < 3 { return }
+    passing = false
+    holding = false
+    // The system takes over the mouse, so the page would never see it released.
+    if let released = NSEvent.mouseEvent(
+      with: .leftMouseUp, location: a, modifierFlags: [], timestamp: event.timestamp,
+      windowNumber: window.windowNumber, context: nil, eventNumber: from.eventNumber,
+      clickCount: 1, pressure: 0)
+    {
+      web.mouseUp(with: released)
+    }
+    window.performDrag(with: from)
+  }
   // The page can be light while macOS is dark. Only the buttons follow the page, or
   // the page would no longer see the theme of macOS.
   private func tintButtons(_ color: NSColor) {
@@ -386,7 +461,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   private func zoom(_ value: Double) {
     web.pageZoom = min(2, max(0.6, value))
     UserDefaults.standard.set(web.pageZoom, forKey: "zoom")
-    updateStrip()
+    updateStrip(fullScreen: window.styleMask.contains(.fullScreen))
   }
   private func menu() -> NSMenu {
     let bar = NSMenu()
