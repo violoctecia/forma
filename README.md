@@ -2,33 +2,25 @@
 
 English · [Русский](README.ru.md)
 
-A light and fast client for Claude Code and Codex. Many chats fit in one window, side by side.
+A light and fast Mac app for Claude Code and Codex. Many chats fit in one window, side by side.
 
 ![Four chats in one Forma window](docs/screenshots/chats.en.png)
 
 - **Fast.** The server is up in about 0.4 s and the page in about 0.2 s (measured on an Apple M2 Pro).
-- **Light.** One local Node server and a page in plain TypeScript. No Electron and no UI framework.
+- **Light.** A native macOS window and a page in plain TypeScript. No Electron and no UI framework.
 - **Many chats in one window.** Drag a chat from the sidebar to the edge of another one to split the window. Claude Code and Codex can work next to each other.
 - **Your own accounts.** Forma uses the `claude` and `codex` you are already signed in to. Chats started in the terminal show up too.
 
 Only Claude Code and Codex are supported for now.
 
-## Requirements
+## Install
 
-- macOS and Google Chrome
-- Node.js 22.18 or newer
-- Claude Code, Codex or both, signed in
+1. Download `Forma.dmg` from the [latest release](https://github.com/violoctecia/forma/releases/latest) and drag Forma to Applications.
+2. Open it. The app is not signed with a paid Apple account, so macOS stops it the first time: go to System Settings → Privacy & Security and click **Open Anyway**.
 
-## Getting started
+You need a Mac with Apple silicon, macOS 15 or newer, and Claude Code, Codex or both, signed in. Nothing else: the app carries its own server.
 
-```bash
-npm install
-npm start
-```
-
-This opens a window at http://127.0.0.1:5194/.
-
-To start Forma without a terminal, run `npm run app` once. It adds Forma to `~/Applications` and Spotlight.
+Closing the window leaves the answers running. Quitting Forma stops them, and it asks first.
 
 ## Settings
 
@@ -36,13 +28,26 @@ The gear at the bottom of the sidebar opens the settings: theme, light or dark m
 
 ![Forma settings](docs/screenshots/settings.en.png)
 
+## Running from source
+
+You need Node.js 22.18 or newer. `npm start` also needs Google Chrome, and building the app needs the Xcode command line tools.
+
+```bash
+npm install
+npm run app
+```
+
+This builds Forma and puts it into `~/Applications`. `npm start` runs it without building, in a Chrome window at http://127.0.0.1:5194/. If that one is already running, the app opens the same chats instead of starting a second server.
+
 ## Commands
 
 | Command          | What it does                                    |
 | ---------------- | ----------------------------------------------- |
-| `npm start`      | starts Forma and opens the window               |
-| `npm stop`       | stops Forma, along with any unfinished answer   |
-| `npm test`       | runs all tests, some of them in Chrome          |
+| `npm run app`    | builds Forma.app and puts it into `~/Applications` |
+| `npm run app:dmg` | builds `dist/Forma.dmg` to give to other people |
+| `npm start`      | starts Forma from source in a Chrome window               |
+| `npm stop`       | stops that Forma, along with any unfinished answer   |
+| `npm test`       | runs all tests, some of them in Chrome. `FORMA_WEBKIT=1` switches to the engine of the app          |
 | `npm run check`  | checks types, lint rules and formatting         |
 | `npm run format` | formats the code                                |
 
@@ -50,10 +55,11 @@ The gear at the bottom of the sidebar opens the settings: theme, light or dark m
 
 - `src/web` — the page: chats, message box, sidebar, terminal
 - `src/server` — the local server that talks to Claude Code and Codex
+- `src/mac` — the window of the Mac app
 - `src/shared` — types, translations and code used by both
 - `tests` — tests
-- `scripts` — the launcher and helper scripts
+- `scripts` — building the app, the launcher and helper scripts
 
 ## Your data
 
-Forma keeps its settings and service data next to the project, in `../.forma-local`. The chats themselves stay in the Claude Code and Codex logs. Voice input downloads a model of about 36 MB the first time you use it. Speech is recognized on your computer.
+The app keeps its settings and service data in `~/Library/Application Support/Forma`. Started from source, Forma uses `../.forma-local` next to the project. The chats themselves stay in the Claude Code and Codex logs. Voice input downloads a model of about 36 MB the first time you use it. Speech is recognized on your computer.
