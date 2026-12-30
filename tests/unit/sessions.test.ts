@@ -1297,3 +1297,62 @@ test("An unfinished Codex turn is interrupted only when its writer lock is prove
   await age(60);
   assert.deepEqual(await state(), { ...unknown, busy: false });
 });
+
+test("The text of a chat that is gone leaves the search file too", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "forma-gone-"));
+  const folder = join(root, "projects", "-work");
+  await mkdir(folder, { recursive: true });
+  const write = async (word: string) => {
+    const uid = randomUUID(),
+      path = join(folder, uid + ".jsonl");
+    await writeFile(
+      path,
+      line({
+        uuid: "q",
+        parentUuid: null,
+        type: "user",
+        sessionId: uid,
+        cwd: root,
+        timestamp,
+        message: { role: "user", content: word },
+      }),
+    );
+    return { id: "claude-" + uid, path };
+  };
+  const open = () =>
+    sessionIndex(join(root, "cache"), {
+      claudeHome: root,
+      codexHome: root,
+      listCodex: async () => [],
+    });
+  const file = join(root, "cache", "sessions.sqlite");
+  const holds = async (word: string) => (await readFile(file)).includes(word);
+  let index = open();
+  t.after(async () => {
+    index.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  const gone = await write("vanishing-words"),
+    kept = await write("staying-words");
+  await index.list();
+  for (const { id } of [gone, kept]) await index.resolve(id);
+  assert.equal(index.search("vanishing-words").length, 1);
+  assert.ok(await holds("vanishing-words"));
+
+  await rm(gone.path);
+  await index.list(true);
+  assert.deepEqual(index.search("vanishing-words"), []);
+  assert.ok(!(await holds("vanishing-words")));
+  assert.equal(index.search("staying-words").length, 1);
+
+  // Text left behind by an earlier version goes on the next start.
+  index.close();
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(file);
+  db.exec("INSERT INTO messages VALUES('claude-old',0,NULL,'orphan-words','orphan-words')");
+  db.close();
+  index = open();
+  await index.list();
+  assert.ok(!(await holds("orphan-words")));
+  assert.equal(index.search("staying-words").length, 1);
+});

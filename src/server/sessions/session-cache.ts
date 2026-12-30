@@ -26,12 +26,14 @@ export function sessionCache(directory: string) {
   chmodSync(file, 0o600);
   const db = new DatabaseSync(file);
   db.exec(
-    "PRAGMA busy_timeout=2500; CREATE TABLE IF NOT EXISTS cache(id TEXT PRIMARY KEY, stamp TEXT, title TEXT, cwd TEXT, rev TEXT, payload TEXT, search TEXT)",
+    "PRAGMA busy_timeout=2500; PRAGMA secure_delete=ON; CREATE TABLE IF NOT EXISTS cache(id TEXT PRIMARY KEY, stamp TEXT, title TEXT, cwd TEXT, rev TEXT, payload TEXT, search TEXT)",
   );
   // One row per visible message: a hit needs its own ID and original spelling.
   db.exec(
     "CREATE TABLE IF NOT EXISTS messages(chat TEXT, n INTEGER, message TEXT, text TEXT, folded TEXT, PRIMARY KEY(chat,n)) WITHOUT ROWID",
   );
+  // Earlier only the chat itself was removed, and its text stayed behind.
+  db.exec("DELETE FROM messages WHERE chat NOT IN (SELECT id FROM cache)");
   const forget = db.prepare("DELETE FROM messages WHERE chat=?");
   const remember = db.prepare("INSERT INTO messages VALUES(?,?,?,?,?)");
   const meta = db.prepare("SELECT stamp,title,cwd,rev FROM cache WHERE id=?") as Rows<CacheMeta>;
@@ -75,6 +77,7 @@ export function sessionCache(directory: string) {
         id: string;
       }[],
     remove(id: string) {
+      forget.run(id);
       db.prepare("DELETE FROM cache WHERE id=?").run(id);
     },
     // One message per chat: the newest with the words side by side, or else
