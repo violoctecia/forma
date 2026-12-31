@@ -52,9 +52,7 @@ export const samples: Sample[] = [
     t("Origami"),
     sonnet,
     t("What should we check before launch?"),
-    t(
-      "First the required fields and one test order. Then the delivery, the total and the email.",
-    ),
+    t("First the required fields and one test order. Then the delivery, the total and the email."),
   ],
   [
     "delivery",
