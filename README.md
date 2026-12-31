@@ -4,13 +4,15 @@ English · [Русский](README.ru.md)
 
 A light and fast Mac app for Claude Code and Codex. Many chats fit in one window, side by side.
 
-![Four chats in one Forma window](docs/screenshots/chats.en.png)
+![Forma at work: two chats answer at once, two more are dragged into the window, then search and the dark theme](docs/screenshots/demo.webp)
 
 - **Fast.** The server is up in about 0.4 s and the page in about 0.2 s (measured on an Apple M2 Pro).
 - **Light.** A 31 MB download: a native macOS window and a page in plain TypeScript. No Electron and no UI framework.
 - **Many chats in one window.** Drag a chat from the sidebar to the edge of another one to split the window. Claude Code and Codex can work next to each other.
 - **Your own accounts.** Forma uses the `claude` and `codex` you are already signed in to. Chats started in the terminal show up too.
 - **Search and dictation.** Find any chat by its words, or a passage in the open one. Dictate instead of typing: your speech is recognized on your Mac.
+
+![Four chats in one Forma window](docs/screenshots/chats.en.png)
 
 Only Claude Code and Codex are supported for now.
 
